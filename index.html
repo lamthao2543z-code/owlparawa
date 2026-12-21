@@ -4,6 +4,100 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Owl Parawa — Умный тренажёр до Band 8.0+</title>
+  <meta name="theme-color" content="#1e2226" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Owl Parawa" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link id="owl-favicon" rel="icon" type="image/png" sizes="192x192" href="" />
+  <link id="owl-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="owl-manifest" rel="manifest" href="" />
+  <script>
+    /* Synchronous 24x24 pixel-art Yui Hirasawa PWA icon & manifest generator */
+    (function () {
+      try {
+        var PAL = {
+          '.': '#23292c', 'G': '#86a697', 'O': '#c4a472',
+          'k': '#261610', 'h': '#73442a', 'H': '#8f5737', 'd': '#4e2b19',
+          'Y': '#ffd43b', 'y': '#d99b1e',
+          's': '#ffe3cc', 'S': '#ecc3a6',
+          'e': '#4b2615', 'i': '#8c4d27', 'a': '#d68e4c', 'w': '#ffffff',
+          'b': '#f2a7a7', 'm': '#c26363',
+          'C': '#f4f1ea', 'N': '#2c384a', 'R': '#6ea2c4'
+        };
+        var GRID = [
+          'OGGGGGGGGGGGGGGGGGGGGGGO',
+          'G......................G',
+          'G.......kkkkkkkk.......G',
+          'G.....kkhhhhhhhhkk.....G',
+          'G....khhHHhhhhHHhhk....G',
+          'G...khHHhhhhhhhhHHhk...G',
+          'G...khhhhhhhhhhhhhhk...G',
+          'G..khhhddhhhhhhYYyhhk..G',
+          'G..khhhdshhshhshYYyhk..G',
+          'G..khhdsssssssshddhhk..G',
+          'G..khhdsSssssssSsdhhk..G',
+          'G..khhdseeesseeesdhhk..G',
+          'G..khhdswiisswiisdhhk..G',
+          'G..khhdseaisseaisdhhk..G',
+          'G..khhdsbbssssbbsddhk..G',
+          'G..khhddsssmmmssddhhk..G',
+          'G...khhddssssssddhhk...G',
+          'G...khhhddSSSSddhhhk...G',
+          'G....khhkksssskkhhk....G',
+          'G.....kkNNCssCNNkk.....G',
+          'G....kNNNCCRRCCNNNk....G',
+          'G....kNNNNRRRRNNNNk....G',
+          'G...kNNNNNNRRNNNNNNk...G',
+          'OGGGGGGGGGGGGGGGGGGGGGGO'
+        ];
+        var base = document.createElement('canvas');
+        base.width = 24;
+        base.height = 24;
+        var bctx = base.getContext('2d');
+        for (var y = 0; y < 24; y++) {
+          var row = GRID[y];
+          for (var x = 0; x < 24; x++) {
+            bctx.fillStyle = PAL[row.charAt(x)] || '#23292c';
+            bctx.fillRect(x, y, 1, 1);
+          }
+        }
+        function makePng(size) {
+          var c = document.createElement('canvas');
+          c.width = size;
+          c.height = size;
+          var ctx = c.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(base, 0, 0, size, size);
+          return c.toDataURL('image/png');
+        }
+        var png180 = makePng(180);
+        var png192 = makePng(192);
+        var png512 = makePng(512);
+        var fav = document.getElementById('owl-favicon');
+        var apl = document.getElementById('owl-apple-icon');
+        var man = document.getElementById('owl-manifest');
+        if (fav) fav.href = png192;
+        if (apl) apl.href = png180;
+        if (man) {
+          var manifestObj = {
+            name: 'Owl Parawa',
+            short_name: 'Owl Parawa',
+            display: 'standalone',
+            start_url: './',
+            background_color: '#1e2226',
+            theme_color: '#1e2226',
+            icons: [
+              { src: png192, sizes: '192x192', type: 'image/png' },
+              { src: png512, sizes: '512x512', type: 'image/png' }
+            ]
+          };
+          var blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          man.href = URL.createObjectURL(blob);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
     /* =====================================================================
        1. GLOBAL RESET, VARIABLES & STRICT Z-INDEX LAYERING
