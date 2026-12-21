@@ -55,6 +55,35 @@
     }
     ::-webkit-scrollbar-thumb:hover { background: rgba(196, 164, 114, 0.55); }
 
+    /* Global button reset: prevents any button from falling back to white browser styling */
+    button {
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: var(--font-mono);
+      color: var(--text);
+      background: rgba(44, 48, 45, 0.84);
+      border: 1px solid var(--border-strong);
+      border-radius: 2px;
+      box-shadow:
+        2px 2px 0 rgba(12, 14, 12, 0.45),
+        inset 1px 1px 0 rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+    }
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: #f4efe4;
+    }
+    button:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: none;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
     /* Layer 0: Background Image */
     #bg-img {
       position: fixed;
@@ -446,6 +475,463 @@
       background: rgba(181, 108, 101, 0.24);
       border-bottom: 1px dashed var(--bad);
       color: #f4d2ce;
+      font-weight: 700;
+    }
+
+    /* Progress bar */
+    .prog-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 2px;
+      background: rgba(16, 18, 17, 0.78);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    /* Active Task Card */
+    .task-card { padding: 18px 16px; }
+    .task-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed rgba(158, 154, 142, 0.32);
+    }
+    .task-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 2px;
+      background: var(--inset-bg);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .badge-band {
+      border-color: var(--accent-2);
+      color: var(--accent-2);
+    }
+    .task-prompt {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      color: #f2eee4;
+      line-height: 1.55;
+    }
+    .task-nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(158, 154, 142, 0.28);
+    }
+
+    /* Reading Passage & Clickable Words */
+    .passage-box {
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      border-radius: 2px;
+      background: var(--inset-bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+    .rw-token {
+      cursor: pointer;
+      border-radius: 2px;
+      padding: 0 1px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .rw-token:hover { background: rgba(134, 166, 151, 0.22); color: #f4efe4; }
+    .rw-token.has-gloss { border-bottom: 1px dotted rgba(196, 164, 114, 0.65); }
+    .word-popup {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 2px;
+      background: rgba(20, 23, 21, 0.94);
+      border: 1px solid var(--accent-2);
+      font-size: 12.5px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .word-popup.show { display: flex; }
+
+    /* Audio Bar, Speed Buttons & Speaking Timer */
+    .audio-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      border-radius: 2px;
+      background: var(--inset-bg);
+      border: 1px solid var(--border);
+    }
+    .speed-btn.active {
+      background: rgba(66, 86, 77, 0.92);
+      border-color: var(--accent);
+      color: #f4efe4;
+    }
+    .transcript-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 2px;
+      background: rgba(16, 18, 17, 0.78);
+      border: 1px dashed var(--border-strong);
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .transcript-box.show { display: block; }
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent-2);
+      padding: 4px 10px;
+      border-radius: 2px;
+      background: rgba(16, 18, 17, 0.78);
+      border: 1px solid var(--border-strong);
+    }
+
+    /* Answer Option Buttons (Reading, Listening, Writing MCQ, Upgrade Quiz) */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: rgba(34, 38, 35, 0.86);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.45;
+      box-shadow: 2px 2px 0 rgba(10, 12, 11, 0.45);
+      cursor: pointer;
+    }
+    .opt-btn:hover:not(:disabled) {
+      background: rgba(50, 57, 53, 0.92);
+      border-color: var(--accent);
+      color: #f4efe4;
+    }
+    .opt-btn.is-good {
+      background: rgba(58, 82, 62, 0.88);
+      border-color: var(--good);
+      color: #e6f4e8;
+      opacity: 1;
+    }
+    .opt-btn.is-bad {
+      background: rgba(102, 56, 52, 0.88);
+      border-color: var(--bad);
+      color: #f7e4e2;
+      opacity: 1;
+    }
+
+    /* Writing Sentence Builder Chips */
+    .builder-zone {
+      min-height: 52px;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 2px;
+      background: var(--inset-bg);
+      border: 1px dashed var(--accent);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+    .builder-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .word-chip {
+      padding: 7px 11px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: rgba(44, 49, 46, 0.9);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 2px 2px 0 rgba(10, 12, 11, 0.45);
+      cursor: pointer;
+    }
+    .word-chip:hover {
+      background: rgba(62, 74, 68, 0.95);
+      border-color: var(--accent-2);
+    }
+    .word-chip.in-answer {
+      background: rgba(66, 86, 77, 0.92);
+      border-color: var(--accent);
+      color: #f4efe4;
+    }
+
+    /* Feedback Box */
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset-bg);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .feedback-box.show { display: block; }
+    .feedback-box.is-good { border-color: var(--good); border-left: 4px solid var(--good); }
+    .feedback-box.is-bad { border-color: var(--bad); border-left: 4px solid var(--bad); }
+    .fb-title { font-family: var(--font-mono); font-weight: 800; margin-bottom: 6px; color: #f4efe4; }
+    .fb-line { margin-top: 4px; color: var(--text); }
+
+    /* =====================================================================
+       5. UPGRADE TAB, TABLES & SMALL ACTION BUTTONS
+       ===================================================================== */
+    .upgrade-toolbar {
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1 1 240px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset-bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .guide-section { padding: 15px 16px; margin-bottom: 14px; }
+    .guide-section h3 {
+      margin: 0 0 12px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--accent-2);
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(158, 154, 142, 0.3);
+    }
+    .filter-chips, .ladder-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .guide-table th, .guide-table td {
+      padding: 8px 9px;
+      border: 1px solid rgba(148, 152, 138, 0.25);
+      text-align: left;
+      vertical-align: top;
+    }
+    .guide-table th {
+      background: rgba(20, 23, 21, 0.85);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-2);
+    }
+    .guide-table tr:nth-child(even) td { background: rgba(24, 27, 25, 0.45); }
+
+    .phrase-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .speak-phrase {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 2px;
+      border: 1px solid rgba(148, 152, 138, 0.32);
+      background: rgba(34, 38, 35, 0.82);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 1px 1px 0 rgba(10, 12, 11, 0.45);
+      text-align: left;
+    }
+    .speak-phrase:hover {
+      background: rgba(54, 62, 57, 0.92);
+      border-color: var(--accent);
+    }
+    .col-basic { color: #d6c5b3; border-color: rgba(181, 108, 101, 0.4); }
+    .col-b7    { color: #b9d4c4; border-color: rgba(134, 166, 151, 0.45); }
+    .col-b8    { color: #b8cde0; border-color: rgba(127, 151, 171, 0.5); }
+    .col-b9, .speak-b9 {
+      color: #f3dfba;
+      background: rgba(66, 56, 40, 0.65);
+      border-color: rgba(196, 164, 114, 0.65);
+      font-weight: 700;
+    }
+    .add-v-btn {
+      padding: 3px 7px;
+      border-radius: 2px;
+      border: 1px solid var(--accent);
+      background: rgba(52, 68, 60, 0.85);
+      color: #e8f2ec;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 1px 1px 0 rgba(10, 12, 11, 0.45);
+    }
+    .add-v-btn:hover {
+      background: rgba(72, 94, 83, 0.95);
+      border-color: var(--accent-2);
+    }
+    .ru-tr {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-top: 3px;
+      display: block;
+    }
+    .colloc-meta { font-size: 11.5px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+    .ladder-group-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 12px 0 6px;
+    }
+    .ladder-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      margin-bottom: 6px;
+      border-radius: 2px;
+      background: var(--inset-bg);
+      border: 1px solid rgba(148, 152, 138, 0.24);
+    }
+    .ladder-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ladder-band {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(196, 164, 114, 0.16);
+      border: 1px solid rgba(196, 164, 114, 0.45);
+      color: var(--accent-2);
+    }
+
+    /* =====================================================================
+       6. VOCABULARY 3D FLASHCARDS & BAND CALCULATOR
+       ===================================================================== */
+    .fc-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .fc-scene {
+      width: 100%;
+      max-width: 480px;
+      height: 195px;
+      perspective: 900px;
+      cursor: pointer;
+    }
+    .fc-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fc-card.flipped { transform: rotateY(180deg); }
+    .fc-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+    }
+    .fc-back { transform: rotateY(180deg); }
+    .fc-word { font-family: var(--font-mono); font-size: 24px; font-weight: 800; color: var(--accent-2); }
+    .fc-phon { font-family: var(--font-mono); font-size: 13px; color: var(--accent); margin-top: 4px; }
+    .fc-hint { font-size: 12px; color: var(--muted); margin-top: 14px; }
+    .fc-ru { font-size: 18px; font-weight: 800; color: #f2eee4; margin-bottom: 8px; }
+    .fc-ex { font-size: 13px; color: var(--text); font-style: italic; margin-bottom: 6px; }
+    .fc-syn { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); }
+
+    .vocab-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .vocab-item { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 600px) { .calc-grid { grid-template-columns: repeat(2, 1fr); } }
+    .calc-field { display: flex; flex-direction: column; gap: 5px; }
+    .calc-field label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .calc-field select {
+      padding: 8px 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset-bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
       font-weight: 700;
     }
     .calc-result {
@@ -2152,91 +2638,91 @@
 
       const CEFR_DATA = [
         // Linking (8)
-        { cat: 'linking', a2: 'But', b2: 'However', c1: 'Nonetheless / Nevertheless', ru: 'но / тем не менее' },
-        { cat: 'linking', a2: 'So', b2: 'Therefore', c1: 'Consequently / Hence', ru: 'поэтому / следовательно' },
-        { cat: 'linking', a2: 'And', b2: 'Furthermore', c1: 'Moreover / In addition', ru: 'и / более того' },
-        { cat: 'linking', a2: 'Because', b2: 'Since / Due to', c1: 'Owing to / On account of', ru: 'потому что / вследствие' },
-        { cat: 'linking', a2: 'Like / For example', b2: 'For instance', c1: 'Notably / Namely', ru: 'например / а именно' },
-        { cat: 'linking', a2: 'In short / Overall', b2: 'To summarize', c1: 'Ultimately / In essence', ru: 'короче / в конечном счёте' },
-        { cat: 'linking', a2: 'Although', b2: 'Even though', c1: 'Notwithstanding / Albeit', ru: 'хотя / несмотря на' },
-        { cat: 'linking', a2: 'Also / Too', b2: 'As well as', c1: 'Coupled with / Not only... but also', ru: 'также / в сочетании с' },
+        { cat: 'linking', a2: 'But', ruA2: 'но', b2: 'However', ruB2: 'однако', c1: 'Nonetheless / Nevertheless', ruC1: 'тем не менее', ru: 'но / тем не менее' },
+        { cat: 'linking', a2: 'So', ruA2: 'так что / поэтому', b2: 'Therefore', ruB2: 'следовательно', c1: 'Consequently / Hence', ruC1: 'вследствие этого / отсюда', ru: 'поэтому / следовательно' },
+        { cat: 'linking', a2: 'And', ruA2: 'и', b2: 'Furthermore', ruB2: 'более того', c1: 'Moreover / In addition', ruC1: 'кроме того / в дополнение', ru: 'и / более того' },
+        { cat: 'linking', a2: 'Because', ruA2: 'потому что', b2: 'Since / Due to', ruB2: 'поскольку / из-за', c1: 'Owing to / On account of', ruC1: 'вследствие / ввиду', ru: 'потому что / вследствие' },
+        { cat: 'linking', a2: 'Like / For example', ruA2: 'как / например', b2: 'For instance', ruB2: 'к примеру', c1: 'Notably / Namely', ruC1: 'в частности / а именно', ru: 'например / а именно' },
+        { cat: 'linking', a2: 'In short / Overall', ruA2: 'короче / в целом', b2: 'To summarize', ruB2: 'подытоживая', c1: 'Ultimately / In essence', ruC1: 'в конечном счёте / по сути', ru: 'короче / в конечном счёте' },
+        { cat: 'linking', a2: 'Although', ruA2: 'хотя', b2: 'Even though', ruB2: 'даже несмотря на то что', c1: 'Notwithstanding / Albeit', ruC1: 'невзирая на / пусть и', ru: 'хотя / несмотря на' },
+        { cat: 'linking', a2: 'Also / Too', ruA2: 'также / тоже', b2: 'As well as', ruB2: 'а также', c1: 'Coupled with / Not only... but also', ruC1: 'в сочетании с / не только... но и', ru: 'также / в сочетании с' },
         // Verbs (10)
-        { cat: 'verbs', a2: 'Show (data)', b2: 'Demonstrate / Illustrate', c1: 'Elucidate / Reveal', ru: 'показывать / прояснять' },
-        { cat: 'verbs', a2: 'Cause / Make', b2: 'Trigger / Generate', c1: 'Precipitate / Give rise to', ru: 'вызывать / порождать' },
-        { cat: 'verbs', a2: 'Reduce / Cut', b2: 'Decrease / Lower', c1: 'Mitigate / Curtail', ru: 'снижать / смягчать' },
-        { cat: 'verbs', a2: 'Increase / Grow', b2: 'Rise / Expand', c1: 'Escalate / Augment', ru: 'расти / усиливать' },
-        { cat: 'verbs', a2: 'Improve / Help', b2: 'Enhance / Strengthen', c1: 'Bolster / Facilitate', ru: 'улучшать / содействовать' },
-        { cat: 'verbs', a2: 'Stop / End', b2: 'Halt / Prevent', c1: 'Eradicate / Cease', ru: 'останавливать / искоренять' },
-        { cat: 'verbs', a2: 'Change', b2: 'Alter / Modify', c1: 'Transform / Overhaul', ru: 'менять / коренным образом перестраивать' },
-        { cat: 'verbs', a2: 'Think / Say', b2: 'Argue / Maintain', c1: 'Contend / Posit', ru: 'утверждать / выдвигать тезис' },
-        { cat: 'verbs', a2: 'Disagree', b2: 'Challenge / Dispute', c1: 'Refute / Repudiate', ru: 'оспаривать / опровергать' },
-        { cat: 'verbs', a2: 'Affect', b2: 'Influence / Impact', c1: 'Compromise / Undermine', ru: 'влиять / подрывать' },
+        { cat: 'verbs', a2: 'Show (data)', ruA2: 'показывать', b2: 'Demonstrate / Illustrate', ruB2: 'демонстрировать / иллюстрировать', c1: 'Elucidate / Reveal', ruC1: 'прояснять / выявлять', ru: 'показывать / прояснять' },
+        { cat: 'verbs', a2: 'Cause / Make', ruA2: 'вызывать / делать', b2: 'Trigger / Generate', ruB2: 'запускать / порождать', c1: 'Precipitate / Give rise to', ruC1: 'ускорять / давать начало', ru: 'вызывать / порождать' },
+        { cat: 'verbs', a2: 'Reduce / Cut', ruA2: 'уменьшать / урезать', b2: 'Decrease / Lower', ruB2: 'снижать / понижать', c1: 'Mitigate / Curtail', ruC1: 'смягчать / свёртывать', ru: 'снижать / смягчать' },
+        { cat: 'verbs', a2: 'Increase / Grow', ruA2: 'увеличивать / расти', b2: 'Rise / Expand', ruB2: 'повышаться / расширяться', c1: 'Escalate / Augment', ruC1: 'нарастать / приумножать', ru: 'расти / усиливать' },
+        { cat: 'verbs', a2: 'Improve / Help', ruA2: 'улучшать / помогать', b2: 'Enhance / Strengthen', ruB2: 'усиливать / укреплять', c1: 'Bolster / Facilitate', ruC1: 'поддерживать / содействовать', ru: 'улучшать / содействовать' },
+        { cat: 'verbs', a2: 'Stop / End', ruA2: 'останавливать / кончать', b2: 'Halt / Prevent', ruB2: 'приостанавливать / предотвращать', c1: 'Eradicate / Cease', ruC1: 'искоренять / прекращать', ru: 'останавливать / искоренять' },
+        { cat: 'verbs', a2: 'Change', ruA2: 'менять', b2: 'Alter / Modify', ruB2: 'видоизменять / корректировать', c1: 'Transform / Overhaul', ruC1: 'преобразовывать / перестраивать', ru: 'менять / коренным образом перестраивать' },
+        { cat: 'verbs', a2: 'Think / Say', ruA2: 'думать / говорить', b2: 'Argue / Maintain', ruB2: 'утверждать / отстаивать', c1: 'Contend / Posit', ruC1: 'заявлять / выдвигать тезис', ru: 'утверждать / выдвигать тезис' },
+        { cat: 'verbs', a2: 'Disagree', ruA2: 'не соглашаться', b2: 'Challenge / Dispute', ruB2: 'оспаривать / подвергать сомнению', c1: 'Refute / Repudiate', ruC1: 'опровергать / отвергать', ru: 'оспаривать / опровергать' },
+        { cat: 'verbs', a2: 'Affect', ruA2: 'влиять', b2: 'Influence / Impact', ruB2: 'оказывать влияние', c1: 'Compromise / Undermine', ruC1: 'ставить под угрозу / подрывать', ru: 'влиять / подрывать' },
         // Adjectives (8)
-        { cat: 'adj', a2: 'Big', b2: 'Considerable / Substantial', c1: 'Formidable / Monumental', ru: 'большой / грандиозный' },
-        { cat: 'adj', a2: 'Small', b2: 'Minor / Slight', c1: 'Negligible / Marginal', ru: 'маленький / незначительный' },
-        { cat: 'adj', a2: 'Important', b2: 'Crucial / Vital', c1: 'Paramount / Pivotal', ru: 'важный / первостепенный' },
-        { cat: 'adj', a2: 'Common', b2: 'Widespread / Frequent', c1: 'Prevalent / Ubiquitous', ru: 'частый / повсеместный' },
-        { cat: 'adj', a2: 'Clear', b2: 'Obvious / Evident', c1: 'Conspicuous / Unequivocal', ru: 'ясный / недвусмысленный' },
-        { cat: 'adj', a2: 'Different', b2: 'Varied / Diverse', c1: 'Disparate / Divergent', ru: 'разный / расходящийся' },
-        { cat: 'adj', a2: 'Bad / Harmful', b2: 'Damaging / Negative', c1: 'Detrimental / Deleterious', ru: 'вредный / пагубный' },
-        { cat: 'adj', a2: 'Good / Useful', b2: 'Beneficial / Valuable', c1: 'Advantageous / Instrumental', ru: 'полезный / ключевой' },
+        { cat: 'adj', a2: 'Big', ruA2: 'большой', b2: 'Considerable / Substantial', ruB2: 'значительный / существенный', c1: 'Formidable / Monumental', ruC1: 'внушительный / грандиозный', ru: 'большой / грандиозный' },
+        { cat: 'adj', a2: 'Small', ruA2: 'маленький', b2: 'Minor / Slight', ruB2: 'небольшой / незначительный', c1: 'Negligible / Marginal', ruC1: 'ничтожный / минимальный', ru: 'маленький / незначительный' },
+        { cat: 'adj', a2: 'Important', ruA2: 'важный', b2: 'Crucial / Vital', ruB2: 'ключевой / жизненно важный', c1: 'Paramount / Pivotal', ruC1: 'первостепенный / поворотный', ru: 'важный / первостепенный' },
+        { cat: 'adj', a2: 'Common', ruA2: 'обычный / частый', b2: 'Widespread / Frequent', ruB2: 'распространённый / частый', c1: 'Prevalent / Ubiquitous', ruC1: 'преобладающий / повсеместный', ru: 'частый / повсеместный' },
+        { cat: 'adj', a2: 'Clear', ruA2: 'ясный / понятный', b2: 'Obvious / Evident', ruB2: 'очевидный / явный', c1: 'Conspicuous / Unequivocal', ruC1: 'бросающийся в глаза / недвусмысленный', ru: 'ясный / недвусмысленный' },
+        { cat: 'adj', a2: 'Different', ruA2: 'разный', b2: 'Varied / Diverse', ruB2: 'разнообразный / различный', c1: 'Disparate / Divergent', ruC1: 'несхожий / расходящийся', ru: 'разный / расходящийся' },
+        { cat: 'adj', a2: 'Bad / Harmful', ruA2: 'плохой / вредный', b2: 'Damaging / Negative', ruB2: 'разрушительный / негативный', c1: 'Detrimental / Deleterious', ruC1: 'пагубный / вредоносный', ru: 'вредный / пагубный' },
+        { cat: 'adj', a2: 'Good / Useful', ruA2: 'хороший / полезный', b2: 'Beneficial / Valuable', ruB2: 'благотворный / ценный', c1: 'Advantageous / Instrumental', ruC1: 'выгодный / решающий', ru: 'полезный / ключевой' },
         // Adverbs (4)
-        { cat: 'adv', a2: 'Very', b2: 'Significantly / Markedly', c1: 'Substantially / Considerably', ru: 'очень / существенно' },
-        { cat: 'adv', a2: 'Mostly', b2: 'Mainly / Primarily', c1: 'Predominantly / Principally', ru: 'в основном / преимущественно' },
-        { cat: 'adv', a2: 'Quickly', b2: 'Rapidly / Swiftly', c1: 'Precipitously / Exponentially', ru: 'быстро / стремительно' },
-        { cat: 'adv', a2: 'Naturally', b2: 'Basically / Fundamentally', c1: 'Inherently / Intrinsically', ru: 'естественно / по своей сути' }
+        { cat: 'adv', a2: 'Very', ruA2: 'очень', b2: 'Significantly / Markedly', ruB2: 'значительно / заметно', c1: 'Substantially / Considerably', ruC1: 'существенно / ощутимо', ru: 'очень / существенно' },
+        { cat: 'adv', a2: 'Mostly', ruA2: 'в основном', b2: 'Mainly / Primarily', ruB2: 'главным образом', c1: 'Predominantly / Principally', ruC1: 'преимущественно / по преимуществу', ru: 'в основном / преимущественно' },
+        { cat: 'adv', a2: 'Quickly', ruA2: 'быстро', b2: 'Rapidly / Swiftly', ruB2: 'стремительно / оперативно', c1: 'Precipitously / Exponentially', ruC1: 'обвально / экспоненциально', ru: 'быстро / стремительно' },
+        { cat: 'adv', a2: 'Naturally', ruA2: 'естественно', b2: 'Basically / Fundamentally', ruB2: 'по сути / в основе', c1: 'Inherently / Intrinsically', ruC1: 'неотъемлемо / по своей природе', ru: 'естественно / по своей сути' }
       ];
 
       const COLLOC_DATA = [
         // General (14)
-        { topic: 'general', b0: 'big problem', b7: 'serious issue', b8: 'pressing challenge', b9: 'acute predicament', ru: 'острая проблема', ex: 'Urban housing shortages represent an acute predicament for young families.' },
-        { topic: 'general', b0: 'make pollution', b7: 'cause pollution', b8: 'create environmental damage', b9: 'inflict ecological harm', ru: 'наносить вред экологии', ex: 'Unregulated factories inflict ecological harm on surrounding rivers.' },
-        { topic: 'general', b0: 'solve a problem', b7: 'fix an issue', b8: 'tackle a challenge', b9: 'alleviate a predicament', ru: 'решить / смягчить проблему', ex: 'Targeted subsidies can alleviate a predicament faced by rural clinics.' },
-        { topic: 'general', b0: 'spend money', b7: 'invest money', b8: 'allocate funds', b9: 'channel financial resources', ru: 'направлять финансы', ex: 'Governments should channel financial resources into preventative medicine.' },
-        { topic: 'general', b0: 'get a job', b7: 'find employment', b8: 'secure a position', b9: 'embark on a career', ru: 'начать карьеру', ex: 'Graduates increasingly embark on a career in green technology.' },
-        { topic: 'general', b0: 'bad effect', b7: 'negative impact', b8: 'harmful consequence', b9: 'detrimental effect', ru: 'пагубный эффект', ex: 'Chronic sleep deprivation has a detrimental effect on memory.' },
-        { topic: 'general', b0: 'good effect', b7: 'positive impact', b8: 'major benefit', b9: 'profound impact', ru: 'глубокое влияние', ex: 'Early reading habits have a profound impact on literacy.' },
-        { topic: 'general', b0: 'fast growth', b7: 'rapid growth', b8: 'steady expansion', b9: 'exponential surge', ru: 'экспоненциальный рост', ex: 'Online retail witnessed an exponential surge over the past decade.' },
-        { topic: 'general', b0: 'stop crime', b7: 'reduce crime', b8: 'combat crime', b9: 'curb criminal activity', ru: 'сдерживать преступность', ex: 'Community policing helps curb criminal activity in dense districts.' },
-        { topic: 'general', b0: 'learn skills', b7: 'gain skills', b8: 'develop competencies', b9: 'cultivate expertise', ru: 'развивать мастерство', ex: 'Apprenticeships allow workers to cultivate expertise in high-demand trades.' },
-        { topic: 'general', b0: 'follow rules', b7: 'obey laws', b8: 'comply with regulations', b9: 'adhere to legislation', ru: 'соблюдать законодательство', ex: 'All airlines must strictly adhere to legislation governing safety.' },
-        { topic: 'general', b0: 'big difference', b7: 'clear difference', b8: 'stark contrast', b9: 'profound disparity', ru: 'глубокое различие', ex: 'There remains a profound disparity between urban and rural wages.' },
-        { topic: 'general', b0: 'many people think', b7: 'common opinion', b8: 'prevailing view', b9: 'widely acknowledged consensus', ru: 'общепризнанный консенсус', ex: 'There is a widely acknowledged consensus that early education pays off.' },
-        { topic: 'general', b0: 'make a decision', b7: 'reach a decision', b8: 'formulate a policy', b9: 'enact a decisive measure', ru: 'принять решительную меру', ex: 'Lawmakers must enact a decisive measure to curb plastic waste.' },
+        { topic: 'general', b0: 'big problem', ru0: 'большая проблема', b7: 'serious issue', ru7: 'серьёзный вопрос', b8: 'pressing challenge', ru8: 'насущный вызов', b9: 'acute predicament', ru9: 'острое затруднение', ru: 'острая проблема', ex: 'Urban housing shortages represent an acute predicament for young families.', exRu: 'Нехватка городского жилья представляет собой острое затруднение для молодых семей.' },
+        { topic: 'general', b0: 'make pollution', ru0: 'создавать загрязнение', b7: 'cause pollution', ru7: 'вызывать загрязнение', b8: 'create environmental damage', ru8: 'наносить вред среде', b9: 'inflict ecological harm', ru9: 'причинять экологический ущерб', ru: 'наносить вред экологии', ex: 'Unregulated factories inflict ecological harm on surrounding rivers.', exRu: 'Нерегулируемые заводы причиняют экологический ущерб близлежащим рекам.' },
+        { topic: 'general', b0: 'solve a problem', ru0: 'решить проблему', b7: 'fix an issue', ru7: 'устранить проблему', b8: 'tackle a challenge', ru8: 'взяться за вызов', b9: 'alleviate a predicament', ru9: 'смягчить затруднение', ru: 'решить / смягчить проблему', ex: 'Targeted subsidies can alleviate a predicament faced by rural clinics.', exRu: 'Целевые субсидии могут смягчить затруднительное положение сельских клиник.' },
+        { topic: 'general', b0: 'spend money', ru0: 'тратить деньги', b7: 'invest money', ru7: 'вкладывать деньги', b8: 'allocate funds', ru8: 'выделять средства', b9: 'channel financial resources', ru9: 'направлять финансовые ресурсы', ru: 'направлять финансы', ex: 'Governments should channel financial resources into preventative medicine.', exRu: 'Правительствам следует направлять финансовые ресурсы в профилактическую медицину.' },
+        { topic: 'general', b0: 'get a job', ru0: 'получить работу', b7: 'find employment', ru7: 'найти занятость', b8: 'secure a position', ru8: 'получить должность', b9: 'embark on a career', ru9: 'начать карьерный путь', ru: 'начать карьеру', ex: 'Graduates increasingly embark on a career in green technology.', exRu: 'Выпускники всё чаще начинают карьеру в сфере зелёных технологий.' },
+        { topic: 'general', b0: 'bad effect', ru0: 'плохой эффект', b7: 'negative impact', ru7: 'негативное влияние', b8: 'harmful consequence', ru8: 'вредное последствие', b9: 'detrimental effect', ru9: 'пагубное воздействие', ru: 'пагубный эффект', ex: 'Chronic sleep deprivation has a detrimental effect on memory.', exRu: 'Хроническое недосыпание оказывает пагубное воздействие на память.' },
+        { topic: 'general', b0: 'good effect', ru0: 'хороший эффект', b7: 'positive impact', ru7: 'позитивное влияние', b8: 'major benefit', ru8: 'значительная польза', b9: 'profound impact', ru9: 'глубокое влияние', ru: 'глубокое влияние', ex: 'Early reading habits have a profound impact on literacy.', exRu: 'Ранние привычки чтения оказывают глубокое влияние на грамотность.' },
+        { topic: 'general', b0: 'fast growth', ru0: 'быстрый рост', b7: 'rapid growth', ru7: 'стремительный рост', b8: 'steady expansion', ru8: 'устойчивое расширение', b9: 'exponential surge', ru9: 'экспоненциальный скачок', ru: 'экспоненциальный рост', ex: 'Online retail witnessed an exponential surge over the past decade.', exRu: 'Онлайн-торговля пережила экспоненциальный скачок за последнее десятилетие.' },
+        { topic: 'general', b0: 'stop crime', ru0: 'остановить преступность', b7: 'reduce crime', ru7: 'снизить преступность', b8: 'combat crime', ru8: 'бороться с преступностью', b9: 'curb criminal activity', ru9: 'сдерживать криминальную активность', ru: 'сдерживать преступность', ex: 'Community policing helps curb criminal activity in dense districts.', exRu: 'Общественное патрулирование помогает сдерживать преступность в густонаселённых районах.' },
+        { topic: 'general', b0: 'learn skills', ru0: 'учить навыки', b7: 'gain skills', ru7: 'приобретать навыки', b8: 'develop competencies', ru8: 'развивать компетенции', b9: 'cultivate expertise', ru9: 'взращивать мастерство', ru: 'развивать мастерство', ex: 'Apprenticeships allow workers to cultivate expertise in high-demand trades.', exRu: 'Стажировки позволяют работникам развивать мастерство в востребованных профессиях.' },
+        { topic: 'general', b0: 'follow rules', ru0: 'следовать правилам', b7: 'obey laws', ru7: 'подчиняться законам', b8: 'comply with regulations', ru8: 'соблюдать нормативы', b9: 'adhere to legislation', ru9: 'строго следовать законодательству', ru: 'соблюдать законодательство', ex: 'All airlines must strictly adhere to legislation governing safety.', exRu: 'Все авиакомпании обязаны строго соблюдать законодательство о безопасности.' },
+        { topic: 'general', b0: 'big difference', ru0: 'большая разница', b7: 'clear difference', ru7: 'явное различие', b8: 'stark contrast', ru8: 'резкий контраст', b9: 'profound disparity', ru9: 'глубокое неравенство', ru: 'глубокое различие', ex: 'There remains a profound disparity between urban and rural wages.', exRu: 'Между городскими и сельскими зарплатами сохраняется глубокое неравенство.' },
+        { topic: 'general', b0: 'many people think', ru0: 'многие думают', b7: 'common opinion', ru7: 'распространённое мнение', b8: 'prevailing view', ru8: 'преобладающий взгляд', b9: 'widely acknowledged consensus', ru9: 'общепризнанный консенсус', ru: 'общепризнанный консенсус', ex: 'There is a widely acknowledged consensus that early education pays off.', exRu: 'Существует общепризнанный консенсус, что раннее образование окупается.' },
+        { topic: 'general', b0: 'make a decision', ru0: 'принять решение', b7: 'reach a decision', ru7: 'прийти к решению', b8: 'formulate a policy', ru8: 'сформировать политику', b9: 'enact a decisive measure', ru9: 'принять решительную меру', ru: 'принять решительную меру', ex: 'Lawmakers must enact a decisive measure to curb plastic waste.', exRu: 'Законодатели должны принять решительную меру для сокращения пластиковых отходов.' },
         // Environment (4)
-        { topic: 'env', b0: 'cut pollution', b7: 'lower emissions', b8: 'curb carbon emissions', b9: 'mitigate environmental degradation', ru: 'смягчать деградацию среды', ex: 'Carbon pricing is vital to mitigate environmental degradation.' },
-        { topic: 'env', b0: 'use up nature', b7: 'waste resources', b8: 'deplete natural resources', b9: 'exhaust finite reserves', ru: 'исчерпывать конечные запасы', ex: 'Overconsumption threatens to exhaust finite reserves of fresh water.' },
-        { topic: 'env', b0: 'clean energy', b7: 'green power', b8: 'renewable energy sources', b9: 'sustainable energy transition', ru: 'переход к устойчивой энергии', ex: 'Public investment accelerates the sustainable energy transition.' },
-        { topic: 'env', b0: 'hurt nature', b7: 'damage ecosystems', b8: 'disrupt ecological balance', b9: 'accelerate biodiversity loss', ru: 'ускорять потерю биоразнообразия', ex: 'Deforestation continues to accelerate biodiversity loss worldwide.' },
+        { topic: 'env', b0: 'cut pollution', ru0: 'уменьшить загрязнение', b7: 'lower emissions', ru7: 'снизить выбросы', b8: 'curb carbon emissions', ru8: 'сдержать выбросы углерода', b9: 'mitigate environmental degradation', ru9: 'смягчить деградацию среды', ru: 'смягчать деградацию среды', ex: 'Carbon pricing is vital to mitigate environmental degradation.', exRu: 'Углеродное ценообразование жизненно важно для смягчения деградации среды.' },
+        { topic: 'env', b0: 'use up nature', ru0: 'исчерпать природу', b7: 'waste resources', ru7: 'растрачивать ресурсы', b8: 'deplete natural resources', ru8: 'истощать природные ресурсы', b9: 'exhaust finite reserves', ru9: 'исчерпывать конечные запасы', ru: 'исчерпывать конечные запасы', ex: 'Overconsumption threatens to exhaust finite reserves of fresh water.', exRu: 'Чрезмерное потребление грозит исчерпать конечные запасы пресной воды.' },
+        { topic: 'env', b0: 'clean energy', ru0: 'чистая энергия', b7: 'green power', ru7: 'зелёная энергетика', b8: 'renewable energy sources', ru8: 'возобновляемые источники', b9: 'sustainable energy transition', ru9: 'переход к устойчивой энергии', ru: 'переход к устойчивой энергии', ex: 'Public investment accelerates the sustainable energy transition.', exRu: 'Государственные инвестиции ускоряют переход к устойчивой энергетике.' },
+        { topic: 'env', b0: 'hurt nature', ru0: 'вредить природе', b7: 'damage ecosystems', ru7: 'повреждать экосистемы', b8: 'disrupt ecological balance', ru8: 'нарушать экобаланс', b9: 'accelerate biodiversity loss', ru9: 'ускорять потерю биоразнообразия', ru: 'ускорять потерю биоразнообразия', ex: 'Deforestation continues to accelerate biodiversity loss worldwide.', exRu: 'Вырубка лесов продолжает ускорять потерю биоразнообразия по всему миру.' },
         // Education (4)
-        { topic: 'edu', b0: 'good grades', b7: 'strong results', b8: 'high academic performance', b9: 'exemplary scholarly attainment', ru: 'выдающиеся учебные достижения', ex: 'Small class sizes often foster exemplary scholarly attainment.' },
-        { topic: 'edu', b0: 'learn all life', b7: 'keep learning', b8: 'lifelong learning', b9: 'continuous intellectual enrichment', ru: 'непрерывное развитие', ex: 'Libraries promote continuous intellectual enrichment across all ages.' },
-        { topic: 'edu', b0: 'equal schools', b7: 'fair schooling', b8: 'equal access to education', b9: 'bridge the educational divide', ru: 'сократить разрыв в образовании', ex: 'Free broadband helps bridge the educational divide in remote areas.' },
-        { topic: 'edu', b0: 'broad study', b7: 'balanced study', b8: 'well-rounded education', b9: 'holistic cognitive development', ru: 'целостное когнитивное развитие', ex: 'Music and sport support holistic cognitive development in children.' },
+        { topic: 'edu', b0: 'good grades', ru0: 'хорошие оценки', b7: 'strong results', ru7: 'высокие результаты', b8: 'high academic performance', ru8: 'высокая успеваемость', b9: 'exemplary scholarly attainment', ru9: 'выдающиеся учебные достижения', ru: 'выдающиеся учебные достижения', ex: 'Small class sizes often foster exemplary scholarly attainment.', exRu: 'Небольшие классы часто способствуют выдающимся учебным достижениям.' },
+        { topic: 'edu', b0: 'learn all life', ru0: 'учиться всю жизнь', b7: 'keep learning', ru7: 'продолжать учиться', b8: 'lifelong learning', ru8: 'непрерывное обучение', b9: 'continuous intellectual enrichment', ru9: 'непрерывное интеллектуальное обогащение', ru: 'непрерывное развитие', ex: 'Libraries promote continuous intellectual enrichment across all ages.', exRu: 'Библиотеки способствуют непрерывному интеллектуальному обогащению всех возрастов.' },
+        { topic: 'edu', b0: 'equal schools', ru0: 'равные школы', b7: 'fair schooling', ru7: 'справедливое обучение', b8: 'equal access to education', ru8: 'равный доступ к образованию', b9: 'bridge the educational divide', ru9: 'сократить разрыв в образовании', ru: 'сократить разрыв в образовании', ex: 'Free broadband helps bridge the educational divide in remote areas.', exRu: 'Бесплатный интернет помогает сократить образовательный разрыв в отдалённых районах.' },
+        { topic: 'edu', b0: 'broad study', ru0: 'широкое обучение', b7: 'balanced study', ru7: 'сбалансированная учёба', b8: 'well-rounded education', ru8: 'всестороннее образование', b9: 'holistic cognitive development', ru9: 'целостное когнитивное развитие', ru: 'целостное когнитивное развитие', ex: 'Music and sport support holistic cognitive development in children.', exRu: 'Музыка и спорт поддерживают целостное когнитивное развитие у детей.' },
         // Technology (4)
-        { topic: 'tech', b0: 'new tech', b7: 'modern devices', b8: 'cutting-edge technology', b9: 'state-of-the-art innovation', ru: 'передовые инновации', ex: 'Hospitals rely on state-of-the-art innovation for early diagnosis.' },
-        { topic: 'tech', b0: 'use phone too much', b7: 'tech addiction', b8: 'excessive reliance on tech', b9: 'pervasive technological dependency', ru: 'повсеместная технозависимость', ex: 'Pervasive technological dependency can erode face-to-face skills.' },
-        { topic: 'tech', b0: 'replace jobs', b7: 'automate work', b8: 'displace manual labour', b9: 'render repetitive tasks obsolete', ru: 'делать рутину устаревшей', ex: 'AI systems will render repetitive tasks obsolete in logistics.' },
-        { topic: 'tech', b0: 'tech gap', b7: 'internet gap', b8: 'digital divide', b9: 'widening socioeconomic chasm', ru: 'растущая пропасть', ex: 'Unequal internet access risks creating a widening socioeconomic chasm.' },
+        { topic: 'tech', b0: 'new tech', ru0: 'новые технологии', b7: 'modern devices', ru7: 'современные устройства', b8: 'cutting-edge technology', ru8: 'передовые технологии', b9: 'state-of-the-art innovation', ru9: 'инновации высшего уровня', ru: 'передовые инновации', ex: 'Hospitals rely on state-of-the-art innovation for early diagnosis.', exRu: 'Больницы полагаются на передовые инновации для ранней диагностики.' },
+        { topic: 'tech', b0: 'use phone too much', ru0: 'слишком много сидеть в телефоне', b7: 'tech addiction', ru7: 'зависимость от гаджетов', b8: 'excessive reliance on tech', ru8: 'чрезмерная опора на технологии', b9: 'pervasive technological dependency', ru9: 'повсеместная технозависимость', ru: 'повсеместная технозависимость', ex: 'Pervasive technological dependency can erode face-to-face skills.', exRu: 'Повсеместная технозависимость может ослабить навыки живого общения.' },
+        { topic: 'tech', b0: 'replace jobs', ru0: 'заменять рабочие места', b7: 'automate work', ru7: 'автоматизировать труд', b8: 'displace manual labour', ru8: 'вытеснять ручной труд', b9: 'render repetitive tasks obsolete', ru9: 'делать рутинные задачи устаревшими', ru: 'делать рутину устаревшей', ex: 'AI systems will render repetitive tasks obsolete in logistics.', exRu: 'Системы ИИ сделают рутинные задачи в логистике устаревшими.' },
+        { topic: 'tech', b0: 'tech gap', ru0: 'технологический разрыв', b7: 'internet gap', ru7: 'разрыв в доступе к сети', b8: 'digital divide', ru8: 'цифровое неравенство', b9: 'widening socioeconomic chasm', ru9: 'растущая социально-экономическая пропасть', ru: 'растущая пропасть', ex: 'Unequal internet access risks creating a widening socioeconomic chasm.', exRu: 'Неравный доступ к интернету грозит создать растущую социально-экономическую пропасть.' },
         // Health (3)
-        { topic: 'health', b0: 'sit all day', b7: 'inactive life', b8: 'sedentary lifestyle', b9: 'chronic physical inactivity', ru: 'хроническая гиподинамия', ex: 'Desk jobs contribute to chronic physical inactivity among adults.' },
-        { topic: 'health', b0: 'stop illness', b7: 'prevent sickness', b8: 'preventive healthcare', b9: 'ward off chronic ailments', ru: 'предотвращать хронические болезни', ex: 'Balanced nutrition helps ward off chronic ailments later in life.' },
-        { topic: 'health', b0: 'mental health', b7: 'emotional balance', b8: 'psychological well-being', b9: 'cognitive and emotional resilience', ru: 'психологическая устойчивость', ex: 'Regular exercise builds cognitive and emotional resilience.' },
+        { topic: 'health', b0: 'sit all day', ru0: 'сидеть весь день', b7: 'inactive life', ru7: 'малоподвижная жизнь', b8: 'sedentary lifestyle', ru8: 'сидячий образ жизни', b9: 'chronic physical inactivity', ru9: 'хроническая гиподинамия', ru: 'хроническая гиподинамия', ex: 'Desk jobs contribute to chronic physical inactivity among adults.', exRu: 'Офисная работа способствует хронической гиподинамии среди взрослых.' },
+        { topic: 'health', b0: 'stop illness', ru0: 'остановить болезнь', b7: 'prevent sickness', ru7: 'предотвращать болезни', b8: 'preventive healthcare', ru8: 'профилактическая медицина', b9: 'ward off chronic ailments', ru9: 'отводить хронические недуги', ru: 'предотвращать хронические болезни', ex: 'Balanced nutrition helps ward off chronic ailments later in life.', exRu: 'Сбалансированное питание помогает предотвратить хронические недуги в зрелом возрасте.' },
+        { topic: 'health', b0: 'mental health', ru0: 'ментальное здоровье', b7: 'emotional balance', ru7: 'эмоциональный баланс', b8: 'psychological well-being', ru8: 'психологическое благополучие', b9: 'cognitive and emotional resilience', ru9: 'когнитивная и эмоциональная устойчивость', ru: 'психологическая устойчивость', ex: 'Regular exercise builds cognitive and emotional resilience.', exRu: 'Регулярные тренировки формируют когнитивную и эмоциональную устойчивость.' },
         // Society & Economy (5)
-        { topic: 'soc', b0: 'rich-poor gap', b7: 'income gap', b8: 'widening income inequality', b9: 'entrenched socioeconomic disparity', ru: 'укоренившееся неравенство', ex: 'Progressive taxation aims to reduce entrenched socioeconomic disparity.' },
-        { topic: 'soc', b0: 'help economy', b7: 'boost growth', b8: 'stimulate economic growth', b9: 'foster sustainable prosperity', ru: 'обеспечивать устойчивое процветание', ex: 'Green infrastructure can foster sustainable prosperity.' },
-        { topic: 'soc', b0: 'traffic jam', b7: 'heavy traffic', b8: 'severe traffic congestion', b9: 'chronic urban gridlock', ru: 'хронические городские пробки', ex: 'Congestion charges were introduced to ease chronic urban gridlock.' },
-        { topic: 'soc', b0: 'work and life', b7: 'balanced schedule', b8: 'healthy work-life balance', b9: 'harmonious personal-professional equilibrium', ru: 'гармоничный баланс жизни и работы', ex: 'Flexible hours support a harmonious personal-professional equilibrium.' },
-        { topic: 'soc', b0: 'community unity', b7: 'social bond', b8: 'strong social cohesion', b9: 'resilient civic solidarity', ru: 'устойчивая гражданская солидарность', ex: 'Local volunteering builds resilient civic solidarity during crises.' }
+        { topic: 'soc', b0: 'rich-poor gap', ru0: 'разрыв богатых и бедных', b7: 'income gap', ru7: 'разрыв в доходах', b8: 'widening income inequality', ru8: 'растущее неравенство доходов', b9: 'entrenched socioeconomic disparity', ru9: 'укоренившееся социально-экономическое неравенство', ru: 'укоренившееся неравенство', ex: 'Progressive taxation aims to reduce entrenched socioeconomic disparity.', exRu: 'Прогрессивное налогообложение призвано сократить укоренившееся неравенство.' },
+        { topic: 'soc', b0: 'help economy', ru0: 'помогать экономике', b7: 'boost growth', ru7: 'ускорять рост', b8: 'stimulate economic growth', ru8: 'стимулировать экономический рост', b9: 'foster sustainable prosperity', ru9: 'обеспечивать устойчивое процветание', ru: 'обеспечивать устойчивое процветание', ex: 'Green infrastructure can foster sustainable prosperity.', exRu: 'Зелёная инфраструктура способна обеспечить устойчивое процветание.' },
+        { topic: 'soc', b0: 'traffic jam', ru0: 'пробка на дороге', b7: 'heavy traffic', ru7: 'плотное движение', b8: 'severe traffic congestion', ru8: 'сильные заторы', b9: 'chronic urban gridlock', ru9: 'хронический транспортный коллапс', ru: 'хронические городские пробки', ex: 'Congestion charges were introduced to ease chronic urban gridlock.', exRu: 'Плата за въезд в центр была введена для смягчения хронических городских пробок.' },
+        { topic: 'soc', b0: 'work and life', ru0: 'работа и жизнь', b7: 'balanced schedule', ru7: 'сбалансированный график', b8: 'healthy work-life balance', ru8: 'здоровый баланс работы и жизни', b9: 'harmonious personal-professional equilibrium', ru9: 'гармоничное равновесие личного и рабочего', ru: 'гармоничный баланс жизни и работы', ex: 'Flexible hours support a harmonious personal-professional equilibrium.', exRu: 'Гибкий график поддерживает гармоничный баланс между работой и личной жизнью.' },
+        { topic: 'soc', b0: 'community unity', ru0: 'единство общества', b7: 'social bond', ru7: 'социальная связь', b8: 'strong social cohesion', ru8: 'прочная социальная сплочённость', b9: 'resilient civic solidarity', ru9: 'устойчивая гражданская солидарность', ru: 'устойчивая гражданская солидарность', ex: 'Local volunteering builds resilient civic solidarity during crises.', exRu: 'Местное волонтёрство укрепляет гражданскую солидарность во время кризисов.' }
       ];
 
       const TASK1_DATA = [
-        { label: '📈 Рост', b0: 'go up', b7: 'rise steadily', b8: 'climb markedly', b9: 'surge / skyrocket', ru: 'стремительно расти' },
-        { label: '📉 Падение', b0: 'go down', b7: 'fall gradually', b8: 'decline sharply', b9: 'plummet / plunge', ru: 'резко падать' },
-        { label: '➖ Стабильность', b0: 'stay the same', b7: 'remain steady', b8: 'level off', b9: 'plateau / remain static', ru: 'выйти на плато' },
-        { label: '〰️ Колебания', b0: 'go up and down', b7: 'vary slightly', b8: 'fluctuate noticeably', b9: 'oscillate erratically', ru: 'беспорядочно колебаться' },
-        { label: '🥧 Большая доля (75%+)', b0: 'a lot of / 75%', b7: 'three-quarters', b8: 'a substantial majority', b9: 'an overwhelming proportion', ru: 'подавляющая доля' },
-        { label: '🤏 Малая доля (<10%)', b0: 'very little / 4%', b7: 'a tiny fraction', b8: 'a negligible share', b9: 'a marginal segment', ru: 'незначительный сегмент' }
+        { label: '📈 Рост', b0: 'go up', ru0: 'идти вверх', b7: 'rise steadily', ru7: 'стабильно расти', b8: 'climb markedly', ru8: 'заметно подниматься', b9: 'surge / skyrocket', ru9: 'стремительно взлететь', ru: 'стремительно расти' },
+        { label: '📉 Падение', b0: 'go down', ru0: 'идти вниз', b7: 'fall gradually', ru7: 'постепенно падать', b8: 'decline sharply', ru8: 'резко снижаться', b9: 'plummet / plunge', ru9: 'обвально рухнуть', ru: 'резко падать' },
+        { label: '➖ Стабильность', b0: 'stay the same', ru0: 'оставаться прежним', b7: 'remain steady', ru7: 'сохранять стабильность', b8: 'level off', ru8: 'выровняться', b9: 'plateau / remain static', ru9: 'выйти на плато / застыть', ru: 'выйти на плато' },
+        { label: '〰️ Колебания', b0: 'go up and down', ru0: 'скакать вверх-вниз', b7: 'vary slightly', ru7: 'слегка меняться', b8: 'fluctuate noticeably', ru8: 'заметно колебаться', b9: 'oscillate erratically', ru9: 'беспорядочно колебаться', ru: 'беспорядочно колебаться' },
+        { label: '🥧 Большая доля (75%+)', b0: 'a lot of / 75%', ru0: 'много / 75%', b7: 'three-quarters', ru7: 'три четверти', b8: 'a substantial majority', ru8: 'значительное большинство', b9: 'an overwhelming proportion', ru9: 'подавляющая доля', ru: 'подавляющая доля' },
+        { label: '🤏 Малая доля (<10%)', b0: 'very little / 4%', ru0: 'очень мало / 4%', b7: 'a tiny fraction', ru7: 'крошечная часть', b8: 'a negligible share', ru8: 'незначительная доля', b9: 'a marginal segment', ru9: 'минимальный сегмент', ru: 'незначительный сегмент' }
       ];
 
       function renderLadder() {
@@ -2261,7 +2747,10 @@
             <div class="ladder-row">
               <div class="ladder-left">
                 <span class="ladder-band">${r[0]}</span>
-                <button type="button" class="speak-phrase ${r[0] === 'IELTS 9.0' ? 'speak-b9' : ''}" data-speak-phrase="${r[1]}">🔊 ${r[1]}</button>
+                <div>
+                  <button type="button" class="speak-phrase ${r[0] === 'IELTS 9.0' ? 'speak-b9' : ''}" data-speak-phrase="${r[1]}">🔊 ${r[1]}</button>
+                  <span class="ru-tr">${r[2]}</span>
+                </div>
               </div>
               <button type="button" class="add-v-btn" data-add-vocab="${r[1]}" data-add-ru="${r[2]}">+ Словарь</button>
             </div>`).join('');
@@ -2284,19 +2773,26 @@
         if ($('tbl-cefr')) {
           const rows = CEFR_DATA.filter((r) =>
             (cefrFilter === 'all' || r.cat === cefrFilter) &&
-            (!q || `${r.a2} ${r.b2} ${r.c1} ${r.ru}`.toLowerCase().includes(q))
+            (!q || `${r.a2} ${r.ruA2} ${r.b2} ${r.ruB2} ${r.c1} ${r.ruC1} ${r.ru}`.toLowerCase().includes(q))
           );
           $('tbl-cefr').innerHTML = `
             <thead><tr><th>A2 (Basic)</th><th>B2 (Good)</th><th>C1 / C2 (Advanced)</th></tr></thead>
             <tbody>${rows.length ? rows.map((r) => `
               <tr>
-                <td><button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.a2}">🔊 ${r.a2}</button></td>
-                <td><button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b2}">🔊 ${r.b2}</button></td>
+                <td>
+                  <button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.a2}">🔊 ${r.a2}</button>
+                  <span class="ru-tr">${r.ruA2}</span>
+                </td>
+                <td>
+                  <button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b2}">🔊 ${r.b2}</button>
+                  <span class="ru-tr">${r.ruB2}</span>
+                </td>
                 <td>
                   <span class="phrase-cell">
                     <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.c1}">🔊 ${r.c1}</button>
                     <button type="button" class="add-v-btn" data-add-vocab="${r.c1}" data-add-ru="${r.ru}">+</button>
                   </span>
+                  <span class="ru-tr">${r.ruC1}</span>
                 </td>
               </tr>`).join('') : '<tr><td colspan="3" style="color:var(--muted);">Ничего не найдено.</td></tr>'}</tbody>`;
         }
@@ -2317,21 +2813,31 @@
         if ($('tbl-collocations')) {
           const rows = COLLOC_DATA.filter((r) =>
             (collocFilter === 'all' || r.topic === collocFilter) &&
-            (!q || `${r.b0} ${r.b7} ${r.b8} ${r.b9} ${r.ru} ${r.ex}`.toLowerCase().includes(q))
+            (!q || `${r.b0} ${r.ru0} ${r.b7} ${r.ru7} ${r.b8} ${r.ru8} ${r.b9} ${r.ru9} ${r.ru} ${r.ex} ${r.exRu}`.toLowerCase().includes(q))
           );
           $('tbl-collocations').innerHTML = `
             <thead><tr><th>Basic (Avoid)</th><th>Band 7 (Good)</th><th>Band 8 (Strong)</th><th>Band 9 (Native-like)</th></tr></thead>
             <tbody>${rows.length ? rows.map((r) => `
               <tr>
-                <td><button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.b0}">${r.b0}</button></td>
-                <td><button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b7}">${r.b7}</button></td>
-                <td><button type="button" class="speak-phrase col-b8" data-speak-phrase="${r.b8}">${r.b8}</button></td>
+                <td>
+                  <button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.b0}">${r.b0}</button>
+                  <span class="ru-tr">${r.ru0}</span>
+                </td>
+                <td>
+                  <button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b7}">${r.b7}</button>
+                  <span class="ru-tr">${r.ru7}</span>
+                </td>
+                <td>
+                  <button type="button" class="speak-phrase col-b8" data-speak-phrase="${r.b8}">${r.b8}</button>
+                  <span class="ru-tr">${r.ru8}</span>
+                </td>
                 <td>
                   <span class="phrase-cell">
                     <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.b9}">🔊 ${r.b9}</button>
                     <button type="button" class="add-v-btn" data-add-vocab="${r.b9}" data-add-ru="${r.ru}" data-add-ex="${r.ex}">+</button>
                   </span>
-                  <div class="colloc-meta"><strong>${r.ru}</strong> · <em>${r.ex}</em></div>
+                  <span class="ru-tr">${r.ru9}</span>
+                  <div class="colloc-meta"><em>${r.ex}</em><span class="ru-tr">${r.exRu}</span></div>
                 </td>
               </tr>`).join('') : '<tr><td colspan="4" style="color:var(--muted);">Ничего не найдено.</td></tr>'}</tbody>`;
         }
@@ -2339,21 +2845,31 @@
         // Section D: Academic Writing Task 1 trends & proportions
         if ($('tbl-task1')) {
           const rows = TASK1_DATA.filter((r) =>
-            !q || `${r.label} ${r.b0} ${r.b7} ${r.b8} ${r.b9} ${r.ru}`.toLowerCase().includes(q)
+            !q || `${r.label} ${r.b0} ${r.ru0} ${r.b7} ${r.ru7} ${r.b8} ${r.ru8} ${r.b9} ${r.ru9} ${r.ru}`.toLowerCase().includes(q)
           );
           $('tbl-task1').innerHTML = `
             <thead><tr><th>Категория</th><th>Basic</th><th>Band 7</th><th>Band 8</th><th>Band 9</th></tr></thead>
             <tbody>${rows.length ? rows.map((r) => `
               <tr>
                 <td style="font-weight:700;white-space:nowrap;">${r.label}</td>
-                <td><button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.b0}">${r.b0}</button></td>
-                <td><button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b7}">${r.b7}</button></td>
-                <td><button type="button" class="speak-phrase col-b8" data-speak-phrase="${r.b8}">${r.b8}</button></td>
+                <td>
+                  <button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.b0}">${r.b0}</button>
+                  <span class="ru-tr">${r.ru0}</span>
+                </td>
+                <td>
+                  <button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b7}">${r.b7}</button>
+                  <span class="ru-tr">${r.ru7}</span>
+                </td>
+                <td>
+                  <button type="button" class="speak-phrase col-b8" data-speak-phrase="${r.b8}">${r.b8}</button>
+                  <span class="ru-tr">${r.ru8}</span>
+                </td>
                 <td>
                   <span class="phrase-cell">
                     <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.b9}">🔊 ${r.b9}</button>
                     <button type="button" class="add-v-btn" data-add-vocab="${r.b9}" data-add-ru="${r.ru}">+</button>
                   </span>
+                  <span class="ru-tr">${r.ru9}</span>
                 </td>
               </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted);">Ничего не найдено.</td></tr>'}</tbody>`;
         }
