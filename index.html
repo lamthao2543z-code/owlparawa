@@ -154,6 +154,8 @@
       appearance: none;
       -webkit-appearance: none;
       font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 6px 10px;
       color: var(--text);
       background: rgba(44, 48, 45, 0.84);
       border: 1px solid var(--border-strong);
@@ -266,6 +268,9 @@
     }
 
     .app-header {
+      position: relative;
+      z-index: 60;
+      pointer-events: auto;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -274,6 +279,13 @@
       padding: 13px 16px;
       margin-bottom: 12px;
       border-top: 3px solid var(--accent);
+    }
+    .app-header button,
+    .header-stats,
+    .header-stats button {
+      position: relative;
+      z-index: 61;
+      pointer-events: auto;
     }
 
     .brand { display: flex; align-items: center; gap: 11px; }
@@ -332,7 +344,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 8px 13px;
+      padding: 8px 14px;
       border-radius: 2px;
       border: 1px solid var(--border-strong);
       background: rgba(44, 48, 45, 0.82);
@@ -358,9 +370,8 @@
       box-shadow: none;
     }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
-    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 2px; }
-    .btn-xs { padding: 3px 7px; font-size: 11px; border-radius: 2px; }
-
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 2px; }
+    .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 2px; }
     .btn-primary {
       background: rgba(66, 86, 77, 0.9);
       border-color: var(--accent);
@@ -396,19 +407,35 @@
        ===================================================================== */
     .nav-tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-auto-rows: 1fr;
+      align-items: stretch;
       gap: 6px;
       margin-bottom: 14px;
       padding-bottom: 8px;
       border-bottom: 3px double rgba(134, 166, 151, 0.4);
     }
 
-    @media (max-width: 680px) {
-      .nav-tabs { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 640px) {
+      .nav-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+      }
     }
 
     .tab-btn {
-      padding: 10px 8px;
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 8px 10px;
       border-radius: 3px 3px 0 0;
       border: 1px solid var(--border);
       border-top: 2px solid transparent;
@@ -417,11 +444,10 @@
       -webkit-backdrop-filter: blur(var(--glass-blur));
       color: var(--muted);
       font-family: var(--font-mono);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-      text-align: center;
       box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.04);
     }
 
@@ -458,13 +484,13 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 11px;
+      padding: 7px 12px;
       border-radius: 2px;
       border: 1px solid var(--border);
       background: var(--inset-bg);
       color: var(--muted);
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.04);
@@ -675,10 +701,15 @@
       flex-direction: column;
       gap: 10px;
       padding: 12px 14px;
-      margin-bottom: 14px;
       border-radius: 2px;
       background: var(--inset-bg);
       border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .speed-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      min-height: 30px;
     }
     .speed-btn.active {
       background: rgba(66, 86, 77, 0.92);
@@ -718,6 +749,7 @@
       width: 100%;
       text-align: left;
       padding: 11px 14px;
+      min-height: 44px;
       border-radius: 2px;
       border: 1px solid var(--border-strong);
       background: rgba(34, 38, 35, 0.86);
@@ -767,13 +799,13 @@
       margin-bottom: 12px;
     }
     .word-chip {
-      padding: 7px 11px;
+      padding: 7px 12px;
       border-radius: 2px;
       border: 1px solid var(--border-strong);
       background: rgba(44, 49, 46, 0.9);
       color: var(--text);
       font-family: var(--font-mono);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
       box-shadow: 2px 2px 0 rgba(10, 12, 11, 0.45);
       cursor: pointer;
@@ -873,13 +905,15 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 8px;
+      padding: 6px 10px;
+      min-width: 34px;
+      min-height: 34px;
       border-radius: 2px;
       border: 1px solid rgba(148, 152, 138, 0.32);
       background: rgba(34, 38, 35, 0.82);
       color: var(--text);
       font-family: var(--font-sans);
-      font-size: 12.5px;
+      font-size: 14px;
       font-weight: 600;
       box-shadow: 1px 1px 0 rgba(10, 12, 11, 0.45);
       text-align: left;
@@ -898,13 +932,15 @@
       font-weight: 700;
     }
     .add-v-btn {
-      padding: 3px 7px;
+      padding: 6px 10px;
+      min-width: 34px;
+      min-height: 34px;
       border-radius: 2px;
       border: 1px solid var(--accent);
       background: rgba(52, 68, 60, 0.85);
       color: #e8f2ec;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 14px;
       font-weight: 700;
       box-shadow: 1px 1px 0 rgba(10, 12, 11, 0.45);
     }
@@ -1051,13 +1087,82 @@
       font-size: 13px;
     }
 
+    /* Movies & Series (no subtitles) section */
+    .movie-sub-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 12px 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px;
+    }
+    .movie-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 2px;
+      background: var(--inset-bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .movie-card:hover {
+      border-color: var(--accent);
+      background: rgba(34, 38, 35, 0.9);
+    }
+    .movie-card.is-watched {
+      border-color: var(--good);
+      border-left: 3px solid var(--good);
+      background: rgba(42, 56, 44, 0.45);
+    }
+    .movie-check {
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      accent-color: var(--good);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .movie-info { flex: 1; min-width: 0; }
+    .movie-title-ru {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .movie-card.is-watched .movie-title-ru {
+      color: #cce3ce;
+      text-decoration: line-through;
+      text-decoration-color: rgba(121, 156, 124, 0.65);
+    }
+    .movie-title-en {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-2);
+      margin-top: 2px;
+    }
+    .movie-year {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
     /* =====================================================================
-       7. MODALS (z-index: 100, CLASSIC 90s JP DIALOG WINDOW)
+       7. MODALS (z-index: 200, CLASSIC 90s JP DIALOG WINDOW)
        ===================================================================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 100;
+      z-index: 200;
+      pointer-events: auto;
       background: rgba(12, 14, 13, 0.76);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
@@ -1250,20 +1355,21 @@
         </div>
       </div>
       <div class="header-stats">
-        <span class="stat-pill" title="Опыт">⚡ <span id="stat-xp">0</span> XP</span>
-        <span class="stat-pill" title="Серия верных ответов">🔥 <span id="stat-streak">0</span></span>
-        <span class="stat-pill" title="Освоение">🎯 <span id="stat-mastery">0%</span></span>
-        <button type="button" class="btn btn-sm" id="btn-open-bg">🎨 Фон</button>
+        <span class="stat-pill" title="Опыт">(☆_☆) <span id="stat-xp">0</span> XP</span>
+        <span class="stat-pill" title="Серия верных ответов">(｀・ω・´) <span id="stat-streak">0</span></span>
+        <span class="stat-pill" title="Освоение">(b^ー°) <span id="stat-mastery">0%</span></span>
+        <button type="button" class="btn btn-sm" id="btn-open-bg">(*ﾟーﾟ) Фон</button>
         <button type="button" class="btn btn-sm" id="btn-open-chibi">🎀 Девочки</button>
       </div>
     </header>
 
     <!-- Navigation Tabs -->
     <nav class="nav-tabs" id="main-tabs">
-      <button type="button" class="tab-btn active" data-tab="trainer">🎯 Тренажёр</button>
-      <button type="button" class="tab-btn" data-tab="upgrade">🚀 Апгрейд (4→9)</button>
-      <button type="button" class="tab-btn" data-tab="vocab">📚 Словарь</button>
-      <button type="button" class="tab-btn" data-tab="guide">📘 Справочник</button>
+      <button type="button" class="tab-btn active" data-tab="trainer">(b^ー°) Тренажёр</button>
+      <button type="button" class="tab-btn" data-tab="upgrade">(^^)v Апгрейд (4→9)</button>
+      <button type="button" class="tab-btn" data-tab="vocab">(._.)φ Словарь</button>
+      <button type="button" class="tab-btn" data-tab="movies">(☆∀☆) Фильмы</button>
+      <button type="button" class="tab-btn" data-tab="guide">(^_-) Справочник</button>
     </nav>
 
     <!-- TAB 1: TRAINER (ALWAYS RENDERED FIRST ON LOAD) -->
@@ -1290,12 +1396,12 @@
     <!-- TAB 2: BAND UPGRADE TABLES (4 -> 9) -->
     <section id="tab-upgrade" class="tab-panel">
       <div class="glass-card upgrade-toolbar">
-        <input type="text" id="upgrade-search" class="search-input" placeholder="🔍 Поиск по всем таблицам апгрейда (EN / RU)..." />
-        <button type="button" class="btn btn-primary btn-sm" id="btn-jump-upgrade-quiz">⚡ Тренировать апгрейд в тесте</button>
+        <input type="text" id="upgrade-search" class="search-input" placeholder="(p_-) Поиск по всем таблицам апгрейда (EN / RU)..." />
+        <button type="button" class="btn btn-primary btn-sm" id="btn-jump-upgrade-quiz">(☆_☆) Тренировать апгрейд в тесте</button>
       </div>
 
       <div class="glass-card guide-section">
-        <h3>📈 Раздел A: CEFR Апгрейд (A2 → B2 → C1/C2) — 30 рядов · клик = озвучка 🔊</h3>
+        <h3>(/^o^)/ Раздел A: CEFR Апгрейд (A2 → B2 → C1/C2) — 30 рядов · клик = озвучка (^o^)♪</h3>
         <div class="filter-chips" id="cefr-filters"></div>
         <div class="table-wrap">
           <table class="guide-table" id="tbl-cefr"></table>
@@ -1303,13 +1409,13 @@
       </div>
 
       <div class="glass-card guide-section">
-        <h3>🪜 Раздел B: Лестницы фраз IELTS 4.0 → 9.0 (Speaking &amp; Writing) 🔊</h3>
+        <h3>ヽ(^o^)ノ Раздел B: Лестницы фраз IELTS 4.0 → 9.0 (Speaking &amp; Writing) (^o^)♪</h3>
         <div class="ladder-tabs" id="ladder-tabs"></div>
         <div id="tbl-ladder"></div>
       </div>
 
       <div class="glass-card guide-section">
-        <h3>💎 Раздел C: IELTS Collocation Upgrade (Basic → Band 7 → Band 8 → Band 9) — 34 ряда 🔊</h3>
+        <h3>(*ﾟ▽ﾟ*) Раздел C: IELTS Collocation Upgrade (Basic → Band 7 → Band 8 → Band 9) — 34 ряда (^o^)♪</h3>
         <div class="filter-chips" id="colloc-filters"></div>
         <div class="table-wrap">
           <table class="guide-table" id="tbl-collocations"></table>
@@ -1317,7 +1423,7 @@
       </div>
 
       <div class="glass-card guide-section">
-        <h3>📊 Раздел D: Academic Writing Task 1 — Тренды, скорость и доли 🔊</h3>
+        <h3>(・_・)ゞ Раздел D: Academic Writing Task 1 — Тренды, скорость и доли (^o^)♪</h3>
         <div class="table-wrap">
           <table class="guide-table" id="tbl-task1"></table>
         </div>
@@ -1343,21 +1449,21 @@
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-sm" id="fc-prev">◀ Назад</button>
-          <button type="button" class="btn btn-sm" id="fc-speak">🔊 Озвучить</button>
+          <button type="button" class="btn btn-sm" id="fc-speak">(^o^)♪ Озвучить</button>
           <button type="button" class="btn btn-good btn-sm" id="fc-know">Знаю ✓</button>
           <button type="button" class="btn btn-sm" id="fc-next">Вперёд ▶</button>
         </div>
         <div style="font-size: 13px; color: var(--muted); font-weight: 700;" id="fc-counter">Карточка 1 / 30</div>
       </div>
 
-      <input type="text" id="vocab-search" class="search-input" placeholder="🔍 Поиск по словарю (английский или русский)..." />
+      <input type="text" id="vocab-search" class="search-input" placeholder="(p_-) Поиск по словарю (английский или русский)..." />
       <div id="vocab-list" class="vocab-list"></div>
     </section>
 
     <!-- TAB 4: GUIDE & BAND CALCULATOR -->
     <section id="tab-guide" class="tab-panel">
       <div class="glass-card guide-section">
-        <h3>🧮 Официальный калькулятор IELTS Band Score</h3>
+        <h3>(・ω・?) Официальный калькулятор IELTS Band Score</h3>
         <div class="calc-grid">
           <div class="calc-field"><label for="calc-l">Listening</label><select id="calc-l"></select></div>
           <div class="calc-field"><label for="calc-r">Reading</label><select id="calc-r"></select></div>
@@ -1374,7 +1480,7 @@
       </div>
 
       <div class="glass-card guide-section">
-        <h3>🚨 Топ-10 ошибок русскоязычных на IELTS</h3>
+        <h3>(;ﾟДﾟ)! Топ-10 ошибок русскоязычных на IELTS</h3>
         <div class="mistake-row">1. <strong>Decision</strong> вместо <strong>solution</strong> для проблемы (правильно: <em>find a solution to a problem</em>).</div>
         <div class="mistake-row">2. <strong>Suggest to do</strong> вместо <strong>suggest doing / suggest that someone do</strong>.</div>
         <div class="mistake-row">3. Путаница <strong>affect</strong> (глагол: влиять) и <strong>effect</strong> (существительное: эффект).</div>
@@ -1387,6 +1493,31 @@
         <div class="mistake-row">10. Разговорные слова в Writing (<em>a lot of, kids, stuff, big</em> → <em>numerous, children, factors, substantial</em>).</div>
       </div>
     </section>
+
+    <!-- TAB 5: MOVIES & SERIES WITHOUT SUBTITLES -->
+    <section id="tab-movies" class="tab-panel">
+      <div class="glass-card trainer-bar">
+        <div class="level-row" style="border-top:none; padding-top:0;">
+          <div class="btn-row" id="movies-level-filters">
+            <button type="button" class="btn btn-xs btn-primary" data-mlevel="all">Все</button>
+            <button type="button" class="btn btn-xs" data-mlevel="A1-A2">A1–A2</button>
+            <button type="button" class="btn btn-xs" data-mlevel="B1-B2">B1–B2</button>
+            <button type="button" class="btn btn-xs" data-mlevel="B2-C1">B2–C1</button>
+          </div>
+          <span style="font-size:12px; color:var(--accent-2); font-family:var(--font-mono); font-weight:700;" id="movies-progress-label">Просмотрено: 0 / 33</span>
+        </div>
+        <div class="subtype-row">
+          <div class="btn-row" id="movies-type-filters">
+            <button type="button" class="btn btn-xs btn-primary" data-mtype="all">Все</button>
+            <button type="button" class="btn btn-xs" data-mtype="movie">Фильмы и мультфильмы</button>
+            <button type="button" class="btn btn-xs" data-mtype="series">Сериалы</button>
+          </div>
+        </div>
+        <input type="text" id="movies-search" class="search-input" placeholder="(p_-) Поиск фильма или сериала (RU / EN)..." />
+        <div class="prog-track"><div class="prog-fill" id="movies-progress-fill" style="width: 0%;"></div></div>
+      </div>
+      <div id="movies-sections"></div>
+    </section>
   </div>
 
   <!-- Layer 40 & 45: Pixel-Art Chibi Layer & Sparkles -->
@@ -1397,7 +1528,7 @@
   <div id="bg-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🎨 Настройки фона и стекла</h3>
+        <h3>(*ﾟーﾟ) Настройки фона и стекла</h3>
         <button type="button" class="btn btn-sm" data-close-modal="bg-modal">✕</button>
       </div>
       <div class="bg-preview-box">
@@ -1407,7 +1538,7 @@
       <div class="status-note" id="bg-status">Поиск локального фона 4594.jpg...</div>
 
       <div class="btn-row" style="margin-bottom: 12px;">
-        <label for="bg-file-input" class="btn btn-primary btn-sm">📁 Выбрать фото из галереи</label>
+        <label for="bg-file-input" class="btn btn-primary btn-sm">(^o^)/ Выбрать фото из галереи</label>
         <button type="button" class="btn btn-sm" id="btn-bg-reset">↺ Сбросить фон</button>
       </div>
 
@@ -1432,7 +1563,7 @@
         </div>
       </div>
       <div style="margin-top: 14px;">
-        <button type="button" class="btn btn-good" style="width: 100%;" id="btn-download-html">💾 Скачать HTML с фоном</button>
+        <button type="button" class="btn btn-good" style="width: 100%;" id="btn-download-html">(*^ー^)b Скачать HTML с фоном</button>
       </div>
     </div>
   </div>
@@ -1637,7 +1768,7 @@
 
       const MODULES = [
         {
-          id: 'reading', icon: '📖', title: 'Reading', short: 'Reading',
+          id: 'reading', icon: '(p_-)', title: 'Reading', short: 'Reading',
           tasks: [
             {
               id: 'r1', band: '6.5', qtype: 'True / False / Not Given', type: 'reading',
@@ -1779,7 +1910,7 @@
           ]
         },
         {
-          id: 'writing', icon: '✍️', title: 'Writing', short: 'Writing',
+          id: 'writing', icon: 'φ(．．)', title: 'Writing', short: 'Writing',
           tasks: [
             {
               id: 'w1', band: '8.0', qtype: 'Sentence Builder', type: 'builder',
@@ -1803,7 +1934,7 @@
               id: 'w4', band: '7.5', qtype: 'Task 1 Chart & Data', type: 'chart_mcq',
               chartHtml: `
                 <div class="chart-box">
-                  <div class="chart-title">📊 Household Internet Access (% of homes, 2000–2020)</div>
+                  <div class="chart-title">(・_・)ゞ Household Internet Access (% of homes, 2000–2020)</div>
                   <svg viewBox="0 0 360 115" width="100%" style="max-width:440px;display:block;">
                     <line x1="34" y1="92" x2="340" y2="92" stroke="#9e9a8e" stroke-width="1"/>
                     <rect x="52" y="72" width="38" height="20" fill="#7f97ab"/><text x="71" y="67" fill="#e5e0d4" font-size="10" text-anchor="middle">25%</text><text x="71" y="106" fill="#9e9a8e" font-size="10" text-anchor="middle">2000</text>
@@ -1825,7 +1956,7 @@
               id: 'w5', band: '7.5', qtype: 'Task 1 Chart & Data', type: 'chart_mcq',
               chartHtml: `
                 <div class="chart-box">
-                  <div class="chart-title">📋 Average Daytime Noise Levels (Decibels, dB)</div>
+                  <div class="chart-title">φ(・_・) Average Daytime Noise Levels (Decibels, dB)</div>
                   <table class="guide-table" style="font-size:12px;">
                     <thead><tr><th>Zone</th><th>2010</th><th>2024</th><th>Change</th></tr></thead>
                     <tbody>
@@ -1848,7 +1979,7 @@
               id: 'w6', band: '8.0', qtype: 'Task 1 Chart & Data', type: 'chart_mcq',
               chartHtml: `
                 <div class="chart-box">
-                  <div class="chart-title">📊 National Electricity Mix by Source (2025, %)</div>
+                  <div class="chart-title">(・_・)ゞ National Electricity Mix by Source (2025, %)</div>
                   <svg viewBox="0 0 360 96" width="100%" style="max-width:440px;display:block;">
                     <text x="8" y="20" fill="#e5e0d4" font-size="10">Wind &amp; Solar</text><rect x="95" y="10" width="180" height="14" fill="#86a697"/><text x="282" y="21" fill="#e5e0d4" font-size="10">45%</text>
                     <text x="8" y="44" fill="#e5e0d4" font-size="10">Natural Gas</text><rect x="95" y="34" width="120" height="14" fill="#c4a472"/><text x="222" y="45" fill="#e5e0d4" font-size="10">30%</text>
@@ -1947,7 +2078,7 @@
           ]
         },
         {
-          id: 'listening', icon: '🎧', title: 'Listening', short: 'Listening',
+          id: 'listening', icon: 'd(・_・)b', title: 'Listening', short: 'Listening',
           tasks: [
             {
               id: 'l1', band: '6.5', qtype: 'Part 1: Form Completion', type: 'listening_gap',
@@ -2056,7 +2187,7 @@
           ]
         },
         {
-          id: 'speaking', icon: '🎤', title: 'Speaking', short: 'Speaking',
+          id: 'speaking', icon: '(^O^)♪', title: 'Speaking', short: 'Speaking',
           tasks: [
             {
               id: 's1', band: '7.5', qtype: 'Part 1: Interview', type: 'speaking_part', partNum: 1,
@@ -2157,7 +2288,7 @@
           ]
         },
         {
-          id: 'upgrade_quiz', icon: '🚀', title: 'Band Upgrade', short: 'Upgrade',
+          id: 'upgrade_quiz', icon: '(^^)v', title: 'Band Upgrade', short: 'Upgrade',
           tasks: [
             {
               id: 'u1', band: '6.5', qtype: 'Collocation Upgrade', type: 'mcq',
@@ -2336,7 +2467,7 @@
           return `<button type="button" class="mod-pill ${active}" data-mod-id="${m.id}">${m.icon} ${m.short} <span class="cnt">${done}/${m.tasks.length}</span></button>`;
         }).join('');
         const errActive = state.activeModuleId === 'errors' ? 'active' : '';
-        pillsEl.innerHTML = modHtml + `<button type="button" class="mod-pill ${errActive}" data-mod-id="errors">🔄 Ошибки <span class="cnt">${state.mistakes.length}</span></button>`;
+        pillsEl.innerHTML = modHtml + `<button type="button" class="mod-pill ${errActive}" data-mod-id="errors">(;´Д｀) Ошибки <span class="cnt">${state.mistakes.length}</span></button>`;
 
         // Sub-type filter bar inside active module
         const subEl = $('subtype-pills');
@@ -2383,7 +2514,7 @@
         if (!list.length) {
           card.innerHTML = `
             <div style="text-align:center; padding:28px 12px;">
-              <div style="font-size:28px; margin-bottom:8px;">✨</div>
+              <div style="font-size:28px; margin-bottom:8px;">ヽ(^o^)ノ</div>
               <div style="font-size:15px; font-weight:700; margin-bottom:6px;">Очередь ошибок пуста!</div>
               <div style="font-size:13px; color:var(--muted);">Все задания решены чисто. Выбери другой модуль выше.</div>
             </div>`;
@@ -2413,12 +2544,12 @@
             <div class="audio-bar">
               <div class="btn-row">
                 <button type="button" class="btn btn-primary btn-sm" id="btn-play-audio">▶ Прослушать</button>
-                <button type="button" class="btn btn-sm" id="btn-stop-audio">⏹ Стоп</button>
+                <button type="button" class="btn btn-sm" id="btn-stop-audio">(・x・) Стоп</button>
                 <button type="button" class="btn btn-sm speed-btn ${speechRate === 0.8 ? 'active' : ''}" data-speed="0.8">0.8x</button>
                 <button type="button" class="btn btn-sm speed-btn ${speechRate === 0.9 ? 'active' : ''}" data-speed="0.9">0.9x</button>
                 <button type="button" class="btn btn-sm speed-btn ${speechRate === 1.0 ? 'active' : ''}" data-speed="1.0">1.0x</button>
                 <button type="button" class="btn btn-sm speed-btn ${speechRate === 1.15 ? 'active' : ''}" data-speed="1.15">1.15x</button>
-                <button type="button" class="btn btn-sm" id="btn-toggle-script">📄 Скрипт</button>
+                <button type="button" class="btn btn-sm" id="btn-toggle-script">φ(._.) Скрипт</button>
               </div>
               <div id="audio-transcript" class="transcript-box">${task.audio}</div>
             </div>`;
@@ -2445,7 +2576,7 @@
             <div class="gap-input-wrap">
               <input type="text" id="gap-input-field" class="gap-input" placeholder="Введи ответ..." autocomplete="off" />
               <button type="button" class="btn btn-primary btn-sm" id="btn-check-gap">✓ Проверить</button>
-              <button type="button" class="btn btn-sm" id="btn-hint-gap">💡 Подсказка</button>
+              <button type="button" class="btn btn-sm" id="btn-hint-gap">(・∀・)! Подсказка</button>
             </div>`;
         } else if (task.type === 'speaking_cue' || task.type === 'speaking_part') {
           const isPart1 = task.partNum === 1;
@@ -2457,8 +2588,8 @@
             ? `<div class="prec-box"><strong>Схема P.R.E.C. (Band 8.5):</strong> Point (тезис) → Reason (причина) → Example (пример) → Counter-perspective (баланс).<br/><strong>Стартеры:</strong> ${task.starters || ''}</div>`
             : (isPart1 && task.starters ? `<div class="prec-box"><strong>Стартеры Band 8+:</strong> ${task.starters}</div>` : '');
           const timerBtns = isPart1
-            ? `<button type="button" class="btn btn-primary btn-sm" id="btn-cue-30">⏱ 30s Ответ</button>`
-            : `<button type="button" class="btn btn-primary btn-sm" id="btn-cue-prep">⏱ 60s Подготовка</button><button type="button" class="btn btn-good btn-sm" id="btn-cue-speak">🎙 120s Ответ</button>`;
+            ? `<button type="button" class="btn btn-primary btn-sm" id="btn-cue-30">(;・∀・) 30s Ответ</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" id="btn-cue-prep">(;・∀・) 60s Подготовка</button><button type="button" class="btn btn-good btn-sm" id="btn-cue-speak">(^O^)ﾉ 120s Ответ</button>`;
           bodyHtml += `
             ${bulletsHtml ? `<div class="passage-box" style="margin-bottom:12px;"><strong>You should say:</strong>${bulletsHtml}</div>` : ''}
             ${precHtml}
@@ -2466,7 +2597,7 @@
               <div class="btn-row" style="justify-content:space-between;">
                 <div class="btn-row">
                   ${timerBtns}
-                  <button type="button" class="btn btn-sm" id="btn-cue-stop">⏹ Сброс</button>
+                  <button type="button" class="btn btn-sm" id="btn-cue-stop">(・x・) Сброс</button>
                 </div>
                 <span class="timer-display" id="cue-timer">${isPart1 ? '00:30' : '01:00'}</span>
               </div>
@@ -2475,9 +2606,9 @@
                 <div style="margin-top:8px; font-size:12px; color:#7dd3fc;"><strong>Ключевые выражения:</strong> ${task.keyExpr}</div>
               </div>
               <div class="btn-row">
-                <button type="button" class="btn btn-sm" id="btn-play-model">🔊 Озвучить эталон</button>
-                <button type="button" class="btn btn-good btn-sm" id="btn-cue-done">✅ Ответил уверенно (Band 7.5+)</button>
-                <button type="button" class="btn btn-bad btn-sm" id="btn-cue-retry">⚠️ Повторить позже</button>
+                <button type="button" class="btn btn-sm" id="btn-play-model">(^o^)♪ Озвучить эталон</button>
+                <button type="button" class="btn btn-good btn-sm" id="btn-cue-done">(^o^)v Ответил уверенно (Band 7.5+)</button>
+                <button type="button" class="btn btn-bad btn-sm" id="btn-cue-retry">(´・ω・｀) Повторить позже</button>
               </div>
             </div>`;
         } else {
@@ -2536,10 +2667,10 @@
         if (!fb) return;
         fb.className = 'feedback-box show ' + (isCorrect ? 'is-good' : 'is-bad');
         const audioBtn = task.audio && task.type === 'speaking'
-          ? `<button type="button" class="btn btn-sm" id="btn-play-model" style="margin-top:8px;">🔊 Озвучить Band 8.5+</button>`
+          ? `<button type="button" class="btn btn-sm" id="btn-play-model" style="margin-top:8px;">(^o^)♪ Озвучить Band 8.5+</button>`
           : '';
         fb.innerHTML = `
-          <div class="fb-title">${isCorrect ? '✅ Верно! +15 XP' : '❌ Неверно — добавлено в «Ошибки»'}</div>
+          <div class="fb-title">${isCorrect ? '(^o^)v Верно! +15 XP' : '(T_T) Неверно — добавлено в «Ошибки»'}</div>
           <div class="fb-line"><strong>Разбор Band 8.0+:</strong> ${task.explain}</div>
           ${task.keyExpr ? `<div class="fb-line"><strong>Ключевые выражения:</strong> ${task.keyExpr}</div>` : ''}
           ${audioBtn}`;
@@ -2574,7 +2705,7 @@
           state.savedVocab.push({ word: clean, phon: '', ru: ru || 'добавлено из Owl Parawa', ex: ex || '', syn: '' });
           saveState();
           renderVocabList();
-          showToast(`📚 «${clean}» добавлено в словарь!`);
+          showToast(`(._.)φ «${clean}» добавлено в словарь!`);
         } else {
           showToast(`✓ «${clean}» уже есть в словаре`);
         }
@@ -2607,8 +2738,8 @@
           return `
             <div class="glass-card vocab-item">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong>${v.word} ${known ? '✅' : ''}</strong>
-                <button type="button" class="btn btn-xs" data-speak-phrase="${v.word}">🔊</button>
+                <strong>${v.word} ${known ? '(^o^)v' : ''}</strong>
+                <button type="button" class="btn btn-xs" data-speak-phrase="${v.word}">(^o^)♪</button>
               </div>
               <div style="font-size:12px;color:#7dd3fc;">${v.phon || ''}</div>
               <div style="font-size:13px;color:#fde68a;font-weight:600;">${v.ru}</div>
@@ -2811,12 +2942,12 @@
       ];
 
       const TASK1_DATA = [
-        { label: '📈 Рост', b0: 'go up', ru0: 'идти вверх', b7: 'rise steadily', ru7: 'стабильно расти', b8: 'climb markedly', ru8: 'заметно подниматься', b9: 'surge / skyrocket', ru9: 'стремительно взлететь', ru: 'стремительно расти' },
-        { label: '📉 Падение', b0: 'go down', ru0: 'идти вниз', b7: 'fall gradually', ru7: 'постепенно падать', b8: 'decline sharply', ru8: 'резко снижаться', b9: 'plummet / plunge', ru9: 'обвально рухнуть', ru: 'резко падать' },
-        { label: '➖ Стабильность', b0: 'stay the same', ru0: 'оставаться прежним', b7: 'remain steady', ru7: 'сохранять стабильность', b8: 'level off', ru8: 'выровняться', b9: 'plateau / remain static', ru9: 'выйти на плато / застыть', ru: 'выйти на плато' },
-        { label: '〰️ Колебания', b0: 'go up and down', ru0: 'скакать вверх-вниз', b7: 'vary slightly', ru7: 'слегка меняться', b8: 'fluctuate noticeably', ru8: 'заметно колебаться', b9: 'oscillate erratically', ru9: 'беспорядочно колебаться', ru: 'беспорядочно колебаться' },
-        { label: '🥧 Большая доля (75%+)', b0: 'a lot of / 75%', ru0: 'много / 75%', b7: 'three-quarters', ru7: 'три четверти', b8: 'a substantial majority', ru8: 'значительное большинство', b9: 'an overwhelming proportion', ru9: 'подавляющая доля', ru: 'подавляющая доля' },
-        { label: '🤏 Малая доля (<10%)', b0: 'very little / 4%', ru0: 'очень мало / 4%', b7: 'a tiny fraction', ru7: 'крошечная часть', b8: 'a negligible share', ru8: 'незначительная доля', b9: 'a marginal segment', ru9: 'минимальный сегмент', ru: 'незначительный сегмент' }
+        { label: '(/^o^)/ Рост', b0: 'go up', ru0: 'идти вверх', b7: 'rise steadily', ru7: 'стабильно расти', b8: 'climb markedly', ru8: 'заметно подниматься', b9: 'surge / skyrocket', ru9: 'стремительно взлететь', ru: 'стремительно расти' },
+        { label: '(´・ω・｀) Падение', b0: 'go down', ru0: 'идти вниз', b7: 'fall gradually', ru7: 'постепенно падать', b8: 'decline sharply', ru8: 'резко снижаться', b9: 'plummet / plunge', ru9: 'обвально рухнуть', ru: 'резко падать' },
+        { label: '(ー_ー) Стабильность', b0: 'stay the same', ru0: 'оставаться прежним', b7: 'remain steady', ru7: 'сохранять стабильность', b8: 'level off', ru8: 'выровняться', b9: 'plateau / remain static', ru9: 'выйти на плато / застыть', ru: 'выйти на плато' },
+        { label: '(〜^o^)〜 Колебания', b0: 'go up and down', ru0: 'скакать вверх-вниз', b7: 'vary slightly', ru7: 'слегка меняться', b8: 'fluctuate noticeably', ru8: 'заметно колебаться', b9: 'oscillate erratically', ru9: 'беспорядочно колебаться', ru: 'беспорядочно колебаться' },
+        { label: '(^O^) Большая доля (75%+)', b0: 'a lot of / 75%', ru0: 'много / 75%', b7: 'three-quarters', ru7: 'три четверти', b8: 'a substantial majority', ru8: 'значительное большинство', b9: 'an overwhelming proportion', ru9: 'подавляющая доля', ru: 'подавляющая доля' },
+        { label: '(･･;) Малая доля (<10%)', b0: 'very little / 4%', ru0: 'очень мало / 4%', b7: 'a tiny fraction', ru7: 'крошечная часть', b8: 'a negligible share', ru8: 'незначительная доля', b9: 'a marginal segment', ru9: 'минимальный сегмент', ru: 'незначительный сегмент' }
       ];
 
       function renderLadder() {
@@ -2842,7 +2973,7 @@
               <div class="ladder-left">
                 <span class="ladder-band">${r[0]}</span>
                 <div>
-                  <button type="button" class="speak-phrase ${r[0] === 'IELTS 9.0' ? 'speak-b9' : ''}" data-speak-phrase="${r[1]}">🔊 ${r[1]}</button>
+                  <button type="button" class="speak-phrase ${r[0] === 'IELTS 9.0' ? 'speak-b9' : ''}" data-speak-phrase="${r[1]}">(^o^)♪ ${r[1]}</button>
                   <span class="ru-tr">${r[2]}</span>
                 </div>
               </div>
@@ -2874,16 +3005,16 @@
             <tbody>${rows.length ? rows.map((r) => `
               <tr>
                 <td>
-                  <button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.a2}">🔊 ${r.a2}</button>
+                  <button type="button" class="speak-phrase col-basic" data-speak-phrase="${r.a2}">(^o^)♪ ${r.a2}</button>
                   <span class="ru-tr">${r.ruA2}</span>
                 </td>
                 <td>
-                  <button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b2}">🔊 ${r.b2}</button>
+                  <button type="button" class="speak-phrase col-b7" data-speak-phrase="${r.b2}">(^o^)♪ ${r.b2}</button>
                   <span class="ru-tr">${r.ruB2}</span>
                 </td>
                 <td>
                   <span class="phrase-cell">
-                    <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.c1}">🔊 ${r.c1}</button>
+                    <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.c1}">(^o^)♪ ${r.c1}</button>
                     <button type="button" class="add-v-btn" data-add-vocab="${r.c1}" data-add-ru="${r.ru}">+</button>
                   </span>
                   <span class="ru-tr">${r.ruC1}</span>
@@ -2927,7 +3058,7 @@
                 </td>
                 <td>
                   <span class="phrase-cell">
-                    <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.b9}">🔊 ${r.b9}</button>
+                    <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.b9}">(^o^)♪ ${r.b9}</button>
                     <button type="button" class="add-v-btn" data-add-vocab="${r.b9}" data-add-ru="${r.ru}" data-add-ex="${r.ex}">+</button>
                   </span>
                   <span class="ru-tr">${r.ru9}</span>
@@ -2960,7 +3091,7 @@
                 </td>
                 <td>
                   <span class="phrase-cell">
-                    <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.b9}">🔊 ${r.b9}</button>
+                    <button type="button" class="speak-phrase col-b9" data-speak-phrase="${r.b9}">(^o^)♪ ${r.b9}</button>
                     <button type="button" class="add-v-btn" data-add-vocab="${r.b9}" data-add-ru="${r.ru}">+</button>
                   </span>
                   <span class="ru-tr">${r.ru9}</span>
@@ -3004,7 +3135,145 @@
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabName));
         document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + tabName));
         if (tabName === 'vocab') { renderFlashcard(); renderVocabList(); }
+        if (tabName === 'movies') renderMovies();
         if (tabName === 'guide') updateBandCalculator();
+      }
+
+      /* ===================================================================
+         5B. MOVIES & SERIES (NO SUBTITLES) — PERSISTED IN localStorage
+         =================================================================== */
+      const MOVIES_STORAGE_KEY = 'owl_parawa_movies_watched';
+      const MOVIES_CATALOG = [
+        {
+          level: 'A1-A2',
+          title: 'A1–A2 — начинающий',
+          movieLabel: 'Фильмы и мультфильмы',
+          seriesLabel: 'Сериалы и мультсериалы',
+          items: [
+            { id: 'mv_nemo', kind: 'movie', ru: 'В поисках Немо', en: 'Finding Nemo', year: '2003' },
+            { id: 'mv_toystory', kind: 'movie', ru: 'История игрушек', en: 'Toy Story', year: '1995' },
+            { id: 'mv_lionking', kind: 'movie', ru: 'Король Лев', en: 'The Lion King', year: '1994' },
+            { id: 'mv_ratatouille', kind: 'movie', ru: 'Рататуй', en: 'Ratatouille', year: '2007' },
+            { id: 'mv_shrek', kind: 'movie', ru: 'Шрек', en: 'Shrek', year: '2001' },
+            { id: 'mv_paddington', kind: 'movie', ru: 'Паддингтон', en: 'Paddington', year: '2014' },
+            { id: 'mv_tangled', kind: 'movie', ru: 'Рапунцель: Запутанная история', en: 'Tangled', year: '2010' },
+            { id: 'mv_iceage', kind: 'movie', ru: 'Ледниковый период', en: 'Ice Age', year: '2002' },
+            { id: 'sr_extra', kind: 'series', ru: '', en: 'Extra English', year: '2002–2004' },
+            { id: 'sr_peppa', kind: 'series', ru: '', en: 'Peppa Pig', year: 'с 2004' },
+            { id: 'sr_bluey', kind: 'series', ru: '', en: 'Bluey', year: 'с 2018' },
+            { id: 'sr_snoopy', kind: 'series', ru: '', en: 'The Snoopy Show', year: '2021–2023' }
+          ]
+        },
+        {
+          level: 'B1-B2',
+          title: 'B1–B2 — средний',
+          movieLabel: 'Фильмы',
+          seriesLabel: 'Сериалы',
+          items: [
+            { id: 'mv_forrest', kind: 'movie', ru: 'Форрест Гамп', en: 'Forrest Gump', year: '1994' },
+            { id: 'mv_intern', kind: 'movie', ru: 'Стажёр', en: 'The Intern', year: '2015' },
+            { id: 'mv_happyness', kind: 'movie', ru: 'В погоне за счастьем', en: 'The Pursuit of Happyness', year: '2006' },
+            { id: 'mv_greenbook', kind: 'movie', ru: 'Зелёная книга', en: 'Green Book', year: '2018' },
+            { id: 'mv_deadpoets', kind: 'movie', ru: 'Общество мёртвых поэтов', en: 'Dead Poets Society', year: '1989' },
+            { id: 'mv_prada', kind: 'movie', ru: 'Дьявол носит Prada', en: 'The Devil Wears Prada', year: '2006' },
+            { id: 'mv_kingsspeech', kind: 'movie', ru: 'Король говорит!', en: 'The King’s Speech', year: '2010' },
+            { id: 'sr_friends', kind: 'series', ru: 'Друзья', en: 'Friends', year: '1994–2004' },
+            { id: 'sr_chris', kind: 'series', ru: 'Все ненавидят Криса', en: 'Everybody Hates Chris', year: '2005–2009' },
+            { id: 'sr_wimpy', kind: 'series', ru: 'Дневник слабака', en: 'Diary of a Wimpy Kid', year: '2010' },
+            { id: 'sr_modern', kind: 'series', ru: '', en: 'Modern Family', year: '2009–2020' },
+            { id: 'sr_b99', kind: 'series', ru: '', en: 'Brooklyn Nine-Nine', year: '2013–2021' },
+            { id: 'sr_goodplace', kind: 'series', ru: '', en: 'The Good Place', year: '2016–2020' },
+            { id: 'sr_stranger', kind: 'series', ru: '', en: 'Stranger Things', year: 'с 2016' },
+            { id: 'sr_office', kind: 'series', ru: '', en: 'The Office (US)', year: '2005–2013' }
+          ]
+        },
+        {
+          level: 'B2-C1',
+          title: 'B2–C1 — продвинутый',
+          movieLabel: 'Фильмы',
+          seriesLabel: 'Сериалы',
+          items: [
+            { id: 'mv_social', kind: 'movie', ru: 'Социальная сеть', en: 'The Social Network', year: '2010' },
+            { id: 'mv_12angry', kind: 'movie', ru: '12 разгневанных мужчин', en: '12 Angry Men', year: '1957' },
+            { id: 'mv_arrival', kind: 'movie', ru: 'Прибытие', en: 'Arrival', year: '2016' },
+            { id: 'sr_crown', kind: 'series', ru: '', en: 'The Crown', year: '2016–2023' },
+            { id: 'sr_sherlock', kind: 'series', ru: '', en: 'Sherlock', year: '2010–2017' },
+            { id: 'sr_succession', kind: 'series', ru: '', en: 'Succession', year: '2018–2023' }
+          ]
+        }
+      ];
+
+      let movieLevelFilter = 'all';
+      let movieTypeFilter = 'all';
+      let movieSearchQuery = '';
+      let watchedMovies = loadWatchedMovies();
+
+      function loadWatchedMovies() {
+        try {
+          const raw = localStorage.getItem(MOVIES_STORAGE_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveWatchedMovies() {
+        try { localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(watchedMovies)); } catch (e) {}
+      }
+
+      function renderMovieCard(item) {
+        const watched = watchedMovies.includes(item.id);
+        const mainTitle = item.ru ? item.ru : item.en;
+        const subTitle = item.ru ? `<div class="movie-title-en">${item.en}</div>` : '';
+        return `
+          <label class="movie-card ${watched ? 'is-watched' : ''}">
+            <input type="checkbox" class="movie-check" data-movie-id="${item.id}" ${watched ? 'checked' : ''} />
+            <div class="movie-info">
+              <div class="movie-title-ru">${mainTitle}</div>
+              ${subTitle}
+              <div class="movie-year">${item.year}</div>
+            </div>
+          </label>`;
+      }
+
+      function renderMovies() {
+        const container = $('movies-sections');
+        if (!container) return;
+        const total = MOVIES_CATALOG.reduce((sum, sec) => sum + sec.items.length, 0);
+        const done = watchedMovies.length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        if ($('movies-progress-label')) $('movies-progress-label').textContent = `Просмотрено: ${done} / ${total}`;
+        if ($('movies-progress-fill')) $('movies-progress-fill').style.width = pct + '%';
+
+        document.querySelectorAll('#movies-level-filters [data-mlevel]').forEach((b) => {
+          b.classList.toggle('btn-primary', b.getAttribute('data-mlevel') === movieLevelFilter);
+        });
+        document.querySelectorAll('#movies-type-filters [data-mtype]').forEach((b) => {
+          b.classList.toggle('btn-primary', b.getAttribute('data-mtype') === movieTypeFilter);
+        });
+
+        const q = movieSearchQuery.trim().toLowerCase();
+        let html = '';
+        MOVIES_CATALOG.forEach((sec) => {
+          if (movieLevelFilter !== 'all' && sec.level !== movieLevelFilter) return;
+          const matches = (it) =>
+            (movieTypeFilter === 'all' || it.kind === movieTypeFilter) &&
+            (!q || `${it.ru} ${it.en} ${it.year}`.toLowerCase().includes(q));
+          const movies = sec.items.filter((it) => it.kind === 'movie' && matches(it));
+          const series = sec.items.filter((it) => it.kind === 'series' && matches(it));
+          if (!movies.length && !series.length) return;
+
+          html += `<div class="glass-card guide-section"><h3>(☆∀☆) ${sec.title}</h3>`;
+          if (movies.length) {
+            html += `<div class="movie-sub-title">${sec.movieLabel}:</div><div class="movie-grid">${movies.map(renderMovieCard).join('')}</div>`;
+          }
+          if (series.length) {
+            html += `<div class="movie-sub-title">${sec.seriesLabel}:</div><div class="movie-grid">${series.map(renderMovieCard).join('')}</div>`;
+          }
+          html += `</div>`;
+        });
+        container.innerHTML = html || `<div class="glass-card guide-section" style="text-align:center;color:var(--muted);">Ничего не найдено по запросу.</div>`;
       }
 
       /* ===================================================================
@@ -3112,7 +3381,7 @@
             currentBgDataUrl = dataUrl;
             await saveBgToIDB(dataUrl);
             setBgSource(dataUrl, '✓ Фото сохранено в IndexedDB');
-            showToast('🎨 Фон обновлён и сохранён!');
+            showToast('(*ﾟーﾟ) Фон обновлён и сохранён!');
           };
           img.src = reader.result;
         };
@@ -3160,7 +3429,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast('💾 Скачивается owl_parawa_with_bg.html');
+        showToast('(*^ー^)b Скачивается owl_parawa_with_bg.html');
       }
 
       /* ===================================================================
@@ -4077,7 +4346,7 @@
             const tr = (task.glossary && task.glossary[w]) || MINI_DICT[w] || 'академическое слово из текста Reading';
             const pop = $('word-popup');
             if (pop) {
-              pop.innerHTML = `<span>💡 <strong>${w}</strong> — ${tr}</span><div class="btn-row"><button type="button" class="btn btn-xs" data-speak-phrase="${w}">🔊</button><button type="button" class="btn btn-xs" data-add-vocab="${w}" data-add-ru="${tr}">+ В словарь</button></div>`;
+              pop.innerHTML = `<span>(・∀・)! <strong>${w}</strong> — ${tr}</span><div class="btn-row"><button type="button" class="btn btn-xs" data-speak-phrase="${w}">(^o^)♪</button><button type="button" class="btn btn-xs" data-add-vocab="${w}" data-add-ru="${tr}">+ В словарь</button></div>`;
               pop.classList.add('show');
             }
             return;
@@ -4105,7 +4374,7 @@
               if ($('cue-timer')) $('cue-timer').textContent = fmt(Math.max(0, rem));
               if (rem <= 0) {
                 clearCueTimer();
-                showToast('⏱ Время вышло!');
+                showToast('(;・∀・) Время вышло!');
               }
             }, 1000);
           };
@@ -4132,7 +4401,7 @@
             return;
           }
           if (e.target.closest('#btn-hint-gap')) {
-            showToast('💡 ' + (task.hint || ('Ответ: ' + (task.accepted ? task.accepted[0] : ''))));
+            showToast('(・∀・)! ' + (task.hint || ('Ответ: ' + (task.accepted ? task.accepted[0] : ''))));
             return;
           }
           if (e.target.closest('#btn-check-gap') && (task.type === 'gap_input' || task.type === 'listening_gap')) {
@@ -4245,6 +4514,32 @@
         // Calculator
         ['calc-l', 'calc-r', 'calc-w', 'calc-s'].forEach((id) => on(id, 'change', updateBandCalculator));
 
+        // Movies & Series tab
+        on('movies-level-filters', 'click', (e) => {
+          const btn = e.target.closest('[data-mlevel]');
+          if (btn) { movieLevelFilter = btn.getAttribute('data-mlevel'); renderMovies(); }
+        });
+        on('movies-type-filters', 'click', (e) => {
+          const btn = e.target.closest('[data-mtype]');
+          if (btn) { movieTypeFilter = btn.getAttribute('data-mtype'); renderMovies(); }
+        });
+        on('movies-search', 'input', (e) => {
+          movieSearchQuery = e.target.value || '';
+          renderMovies();
+        });
+        on('movies-sections', 'change', (e) => {
+          const chk = e.target.closest('[data-movie-id]');
+          if (!chk) return;
+          const id = chk.getAttribute('data-movie-id');
+          if (chk.checked) {
+            if (!watchedMovies.includes(id)) watchedMovies.push(id);
+          } else {
+            watchedMovies = watchedMovies.filter((x) => x !== id);
+          }
+          saveWatchedMovies();
+          renderMovies();
+        });
+
         // Modals
         on('btn-open-bg', 'click', () => { const m = $('bg-modal'); if (m) m.classList.add('open'); });
         on('btn-open-chibi', 'click', () => { syncChibiModalUI(); const m = $('chibi-modal'); if (m) m.classList.add('open'); });
@@ -4338,6 +4633,7 @@
         try { initTrainer(); } catch (e) {}
         try { renderFlashcard(); renderVocabList(); } catch (e) {}
         try { renderUpgradeTables(); } catch (e) {}
+        try { renderMovies(); } catch (e) {}
         try { populateCalcSelects(); updateBandCalculator(); } catch (e) {}
         try { bindEvents(); } catch (e) {}
         // 2. Initialize IndexedDB Background & Chibi engine AFTER UI is ready
