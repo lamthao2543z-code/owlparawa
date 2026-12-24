@@ -1370,7 +1370,7 @@
     .chibi-card:hover { background: rgba(66, 86, 77, 0.45); border-color: var(--accent); }
     .chibi-card.is-selected { border-color: var(--accent-2); background: rgba(94, 76, 48, 0.38); box-shadow: inset 0 0 0 1px var(--accent-2); }
     .chibi-card.is-partner { border-color: #facc15; }
-    .chibi-card img { width: 60px; height: 66px; image-rendering: pixelated; object-fit: contain; }
+    .chibi-card img { width: 72px; height: 72px; image-rendering: pixelated; object-fit: contain; }
     .chibi-card-hearts { font-size: 9.5px; color: #fb7185; letter-spacing: 1px; line-height: 1; }
 
     .chibi-partner-bar {
@@ -1400,8 +1400,8 @@
       margin-bottom: 10px;
     }
     .chibi-insp-preview {
-      width: 72px;
-      height: 79px;
+      width: 92px;
+      height: 92px;
       border-radius: 2px;
       background: rgba(34, 38, 35, 0.78);
       border: 1px solid var(--border);
@@ -1410,7 +1410,7 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    .chibi-insp-preview img { width: 64px; height: 70px; image-rendering: pixelated; object-fit: contain; }
+    .chibi-insp-preview img { width: 88px; height: 88px; image-rendering: pixelated; object-fit: contain; }
     .chibi-skin-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -2999,7 +2999,7 @@
   <div id="chibi-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🎀 Аниме-девочки (Pixel Art 60×66)</h3>
+        <h3>🎀 Аниме-девочки (Soft SD Pixel Art 64×64)</h3>
         <button type="button" class="btn btn-sm" data-close-modal="chibi-modal">✕</button>
       </div>
       <div class="btn-row" style="margin-bottom: 8px;">
@@ -3087,6 +3087,22 @@
       <div class="btn-row" style="justify-content:space-between; margin-top:8px;">
         <button type="button" class="btn btn-xs" id="btn-voice-refresh">↻ Обновить список голосов</button>
         <button type="button" class="btn btn-xs" id="btn-voice-reset">↺ Сбросить на Авто</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layer 100: AI Examiner Prompt Copy / Preview Modal (fallback for file:// & manual copy) -->
+  <div id="ai-prompt-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="ai-prompt-modal-title">🤖 Промпт для AI-экзаменатора IELTS</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="ai-prompt-modal">✕</button>
+      </div>
+      <div class="status-note" id="ai-prompt-status">Вставь этот промпт в Gemini, ChatGPT или Claude для строгой проверки по официальной рубрике IELTS.</div>
+      <textarea id="ai-prompt-textarea" class="exam-textarea" style="min-height:240px;font-family:var(--font-mono);font-size:12px;" readonly></textarea>
+      <div class="btn-row" style="margin-top:10px;justify-content:space-between;">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-ai-prompt-manual-copy">📋 Скопировать текст</button>
+        <button type="button" class="btn btn-sm" data-close-modal="ai-prompt-modal">Закрыть</button>
       </div>
     </div>
   </div>
@@ -3341,6 +3357,181 @@
 
       function saveState() {
         safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      }
+
+
+      function extractPlainVisualData(htmlStr) {
+        if (!htmlStr) return '';
+        try {
+          const wrap = document.createElement('div');
+          wrap.innerHTML = String(htmlStr);
+          const rows = [];
+          const tables = wrap.querySelectorAll('table');
+          if (tables.length) {
+            tables.forEach((tbl) => {
+              tbl.querySelectorAll('tr').forEach((tr) => {
+                const cells = Array.from(tr.querySelectorAll('th, td')).map((c) => c.textContent.replace(/\s+/g, ' ').trim());
+                if (cells.length) rows.push(cells.join(' | '));
+              });
+            });
+            const titleEl = wrap.querySelector('.chart-title');
+            const title = titleEl ? titleEl.textContent.replace(/\s+/g, ' ').trim() : '';
+            return (title ? title + '\n' : '') + rows.join('\n');
+          }
+          return (wrap.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+        } catch (e) {
+          return String(htmlStr).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+      }
+
+      function buildAiWritingPrompt(opts) {
+        const isT1 = opts && opts.taskType === 'task1';
+        const minW = (opts && opts.minWords) || (isT1 ? 150 : 250);
+        const essay = String((opts && opts.essayText) || '').trim();
+        const wc = essay ? essay.split(/\s+/).filter(Boolean).length : 0;
+        const paras = essay ? essay.split(/\n\s*\n/).filter((x) => x.trim()).length : 0;
+        const promptText = String((opts && opts.promptText) || '').trim() || 'Free IELTS Academic Writing prompt';
+        const visualPlain = extractPlainVisualData(opts && opts.visualHtml);
+        const crit1 = isT1 ? 'Task Achievement (TA)' : 'Task Response (TR)';
+
+        const lines = [
+          'Ты — строгий сертифицированный экзаменатор IELTS Academic Writing.',
+          'Оцени мой ответ максимально объективно по официальным критериям IELTS (шаг 0.5). Не завышай балл; при пограничном уровне ставь нижнюю границу. Если объём ниже минимума, прямо учти это в ' + crit1 + '.',
+          '',
+          '=== ЗАДАНИЕ ===',
+          'Формат: IELTS Academic Writing ' + (isT1 ? 'Task 1 (минимум ' + minW + ' слов)' : 'Task 2 (минимум ' + minW + ' слов)'),
+          'Формулировка: ' + promptText
+        ];
+        if (visualPlain) {
+          lines.push('Данные графика / таблицы / схемы:\n' + visualPlain);
+        }
+        lines.push(
+          'Статистика текста: ' + wc + ' слов (минимум ' + minW + '), абзацев: ' + paras + '.',
+          '',
+          '=== МОЙ ОТВЕТ ===',
+          essay,
+          '',
+          '=== ФОРМАТ ОТВЕТА (пиши разбор на русском, цитаты и исправления — на английском) ===',
+          '1. Оценки по 4 критериям (шаг 0.5) с кратким обоснованием каждого:',
+          '   - ' + crit1 + ':',
+          '   - Coherence and Cohesion (CC):',
+          '   - Lexical Resource (LR):',
+          '   - Grammatical Range and Accuracy (GRA):',
+          '   - Итоговый Writing Band (округление IELTS):',
+          '2. Таблица конкретных ошибок и слабых мест (минимум 5–8 пунктов, если есть):',
+          '   | Моя фраза | Тип проблемы (грамматика / лексика / логика / стиль) | Исправление на Band 8.0+ |',
+          '3. Топ-3 главные точки роста именно для этой работы (что даст +0.5–1.0 балла быстрее всего).',
+          '4. Перепиши один мой самый слабый абзац на уровень Band 8.5, сохранив мои идеи.'
+        );
+        return lines.join('\n');
+      }
+
+      function buildAiSpeakingPrompt(opts) {
+        const partLabel = (opts && opts.partLabel) || 'Speaking';
+        const promptText = String((opts && opts.promptText) || '').trim();
+        const bullets = Array.isArray(opts && opts.bullets) ? opts.bullets : [];
+        const transcript = String((opts && opts.transcriptText) || '').trim();
+        const wc = transcript ? transcript.split(/\s+/).filter(Boolean).length : 0;
+        const dur = Number(opts && opts.durationSec) || 0;
+        const wpm = Number(opts && opts.wpm) || 0;
+        const fillers = Number(opts && opts.fillersCount) || 0;
+        const keyExpr = String((opts && opts.keyExpr) || '').trim();
+
+        const lines = [
+          'Ты — строгий сертифицированный экзаменатор IELTS Speaking.',
+          'Оцени расшифровку моего устного ответа по официальным критериям IELTS (шаг 0.5). Не завышай балл. Учти, что по тексту нельзя оценить Pronunciation (произношение и интонацию) — оценивай только текстовые критерии (Fluency & Coherence, Lexical Resource, Grammatical Range & Accuracy) и укажи ориентировочный Band без Pronunciation.',
+          '',
+          '=== ЗАДАНИЕ ===',
+          'Раздел: IELTS Speaking — ' + partLabel,
+          'Вопрос: ' + promptText
+        ];
+        if (bullets.length) {
+          lines.push('Пункты Cue Card (нужно раскрыть все):\n- ' + bullets.join('\n- '));
+        }
+        if (keyExpr) {
+          lines.push('Целевые выражения Band 8+ из урока: ' + keyExpr);
+        }
+        const metaParts = ['слов: ' + wc];
+        if (dur > 0) metaParts.push('длительность: ' + dur + ' сек');
+        if (wpm > 0) metaParts.push('темп: ' + wpm + ' WPM (норма 115–165)');
+        if (fillers > 0) metaParts.push('слов-паразитов: ' + fillers);
+        lines.push('Метрики речи: ' + metaParts.join(', ') + '.');
+        lines.push(
+          '',
+          '=== МОЙ ОТВЕТ (ТРАНСКРИПТ) ===',
+          transcript,
+          '',
+          '=== ФОРМАТ ОТВЕТА (разбор на русском, правки и эталон — на английском) ===',
+          '1. Оценка по 3 текстовым критериям (шаг 0.5) + ориентировочный Band (без Pronunciation):',
+          '   - Fluency & Coherence (логика, связность, полнота раскрытия, паразиты):',
+          '   - Lexical Resource (точность, коллокации, идиоматичность):',
+          '   - Grammatical Range & Accuracy (сложные структуры, ошибки):',
+          '2. Таблица ошибок и апгрейдов:',
+          '   | Моя фраза | Что не так / почему звучит на Band 6 | Естественный вариант на Band 8.0+ |',
+          '3. Перепиши мой ответ целиком на естественный живой уровень Band 8.5 (без канцелярита, сохранив мои идеи) и выдели 5 полезных коллокаций.'
+        );
+        return lines.join('\n');
+      }
+
+      function openAiPromptModal(promptText, title, statusMsg) {
+        const modal = $('ai-prompt-modal');
+        const ta = $('ai-prompt-textarea');
+        const titleEl = $('ai-prompt-modal-title');
+        const stEl = $('ai-prompt-status');
+        if (titleEl && title) titleEl.textContent = title;
+        if (stEl && statusMsg) stEl.textContent = statusMsg;
+        if (ta) ta.value = promptText;
+        if (modal) modal.classList.add('open');
+        if (ta) {
+          setTimeout(() => {
+            try { ta.focus(); ta.select(); } catch (e) {}
+          }, 40);
+        }
+      }
+
+      function fallbackExecCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return !!ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      async function copyAiExaminerPrompt(promptText, label) {
+        const title = label || '🤖 Промпт для AI-экзаменатора IELTS';
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext !== false) {
+          try {
+            await navigator.clipboard.writeText(promptText);
+            copied = true;
+          } catch (e) {
+            copied = false;
+          }
+        }
+        if (!copied) {
+          copied = fallbackExecCopy(promptText);
+        }
+        if (copied) {
+          showToast('🤖 Промпт скопирован! Вставь его в Gemini / ChatGPT / Claude.');
+        } else {
+          openAiPromptModal(
+            promptText,
+            title,
+            'Браузер заблокировал автокопирование — выдели и скопируй промпт вручную ниже:'
+          );
+        }
       }
       /* ===================================================================
          2. COMPLETE IELTS DATA (36 TASKS ACROSS 5 MODULES + 120 VOCAB)
@@ -6955,6 +7146,7 @@
                 <div class="btn-row">
                   <button type="button" class="btn btn-primary btn-sm" id="btn-sp-rec">🎙 Записать ответ</button>
                   <button type="button" class="btn btn-xs" id="btn-sp-analyze">🔍 Проверить текст</button>
+                  <button type="button" class="btn btn-xs btn-yuri" id="btn-sp-ai-copy">🤖 AI-экзаменатор</button>
                 </div>
                 <div id="sp-audio-wrap" style="display:none;"></div>
                 <textarea id="sp-transcript" class="sp-transcript-area" placeholder="Во время записи речь автоматически расшифруется здесь (в Chrome/Edge/Safari). Также можно ввести или поправить ответ вручную..."></textarea>
@@ -9063,6 +9255,8 @@
           manLink.setAttribute('href', '');
         }
         // Clear dynamically rendered DOM containers rebuilt by boot() / modal open to prevent HTML bloat
+        const cloneAiTa = clone.querySelector('#ai-prompt-textarea');
+        if (cloneAiTa) cloneAiTa.textContent = '';
         const cloneBar = clone.querySelector('#trainer-bar-box');
         if (cloneBar) cloneBar.style.display = '';
         const cloneCard = clone.querySelector('#active-task-card');
@@ -9113,12 +9307,12 @@
         }
       }
       /* ===================================================================
-         7. 9 UNIQUE PIXEL-ART CHIBI ENGINE (60x66, DRAG & DROP + PERCHING,
+         7. 9 UNIQUE PIXEL-ART CHIBI ENGINE (64x64 Soft SD Pixel Art, DRAG & DROP + PERCHING,
             PARTNER OF THE DAY BUFFS, XP GIFTS & WARDROBE SKINS, PAIR & SOLO
             DOMINA EVENTS WITH CLICKABLE BONUSES)
          =================================================================== */
-      const PX_W = 60, PX_H = 66;
-      const OUT = '#35233c', SK_BASE = '#ffe7da', SK_SHD = '#f3c3af', SK_OCC = '#d99c88', GOLD = '#ffd966';
+      const PX_W = 64, PX_H = 64;
+      const OUT = '#2d1a38', SK_BASE = '#ffece3', SK_SHD = '#f4c4b8', SK_OCC = '#d99596', SK_HI = '#fff7f2', GOLD = '#ffe07d';
 
       const CHIBI_SKINS = [
         { id: 'default',         name: 'Родной образ',          icon: '🎀', cost: 0,   desc: 'Фирменный стиль героини' },
@@ -9744,20 +9938,93 @@
         return `<div class="prec-box" style="margin:0 0 10px;border-color:rgba(250,204,21,0.55);color:#fef08a;">🎸 <strong>Напарница Юи шепчет:</strong> ответ начинается на «<strong>${first}...</strong>» (символов: ${ans.length})</div>`;
       }
 
-      /* ---- Pixel-Art Sprite Renderer (6 Skins × 5 Poses × 4 Views) ---- */
+      /* ---- Slim Soft-Shaded SD Chibi Pixel-Art Renderer (64x64 · Expressive Bust · Living Eyes · Back-View Hair) ---- */
       const spriteCache = new Map();
 
-      function renderChibiSprite(ch, dir, frame, expr, pose, skinOverride) {
+      function parseHexRgb(hex) {
+        const s = String(hex || '#808080').replace('#', '');
+        const n = parseInt(s.length === 3 ? s.replace(/(.)/g, '$1$1') : s, 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function rgbToHex(r, g, b) {
+        const c = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+        return '#' + c(r) + c(g) + c(b);
+      }
+
+      function mixHex(hexA, hexB, t) {
+        const a = parseHexRgb(hexA);
+        const b = parseHexRgb(hexB);
+        const k = Math.max(0, Math.min(1, t));
+        return rgbToHex(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+      }
+
+      function hueShiftShade(hex, darkenAmt) {
+        const [r, g, b] = parseHexRgb(hex);
+        const d = darkenAmt == null ? 0.26 : darkenAmt;
+        return rgbToHex(r * (1 - d * 1.05) + 12 * d, g * (1 - d * 1.22) + 4 * d, b * (1 - d * 0.75) + 30 * d);
+      }
+
+      /* Smart Non-Bloating Colored Sel-Out */
+      function applySlimSelOut(ctx, w, h, limbCutY) {
+        const img = ctx.getImageData(0, 0, w, h);
+        const d = img.data;
+        const borderR = new Uint8Array(w * h);
+        const borderG = new Uint8Array(w * h);
+        const borderB = new Uint8Array(w * h);
+        const borderA = new Uint8Array(w * h);
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const p = row + x;
+            if (d[p * 4 + 3] >= 180) continue;
+            const hasL = d[(p - 1) * 4 + 3] >= 180;
+            const hasR = d[(p + 1) * 4 + 3] >= 180;
+            const hasU = d[(p - w) * 4 + 3] >= 180;
+            const hasD = d[(p + w) * 4 + 3] >= 180;
+            if ((hasL && hasR) || (hasU && hasD)) continue;
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            const addIf = (cond, np) => {
+              if (!cond) return;
+              sr += d[np * 4]; sg += d[np * 4 + 1]; sb += d[np * 4 + 2]; cnt++;
+            };
+            addIf(hasL, p - 1); addIf(hasR, p + 1); addIf(hasU, p - w); addIf(hasD, p + w);
+            if (cnt > 0) {
+              const ar = sr / cnt, ag = sg / cnt, ab = sb / cnt;
+              const isSkinTone = ar > 225 && ag > 190 && ab > 170;
+              borderR[p] = Math.max(24, Math.min(255, Math.round(ar * 0.70 + 18)));
+              borderG[p] = Math.max(16, Math.min(255, Math.round(ag * 0.60 + 12)));
+              borderB[p] = Math.max(36, Math.min(255, Math.round(ab * 0.76 + 26)));
+              borderA[p] = isSkinTone ? 115 : (y >= limbCutY ? 145 : 190);
+            }
+          }
+        }
+        for (let p = 0; p < borderA.length; p++) {
+          if (borderA[p] > 0) {
+            const o = p * 4;
+            d[o] = borderR[p];
+            d[o + 1] = borderG[p];
+            d[o + 2] = borderB[p];
+            d[o + 3] = borderA[p];
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      function renderChibiSprite(ch, dir, frame, expr, pose, skinOverride, showFamiliar, eyeGaze) {
         const pKey = pose || 'stand';
         const skin = skinOverride || getHeroSkin(ch.id);
-        const key = `${ch.id}|${skin}|${dir}|${frame}|${expr}|${pKey}`;
+        const fam = showFamiliar ? 1 : 0;
+        const gaze = (dir === 'up') ? 'c' : (eyeGaze || 'c');
+        const key = `${ch.id}|${skin}|${dir}|${frame}|${expr}|${pKey}|${fam}|${gaze}`;
         if (spriteCache.has(key)) return spriteCache.get(key);
 
-        const c = document.createElement('canvas');
-        c.width = PX_W; c.height = PX_H;
-        const ctx = c.getContext('2d');
+        const fg = document.createElement('canvas');
+        fg.width = PX_W; fg.height = PX_H;
+        const ctx = fg.getContext('2d');
         ctx.imageSmoothingEnabled = false;
 
+        // ---- Crisp Integer Pixel Primitives ----
         const px = (x, y, col) => {
           const rx = Math.round(x), ry = Math.round(y);
           if (rx < 0 || ry < 0 || rx >= PX_W || ry >= PX_H) return;
@@ -9765,457 +10032,900 @@
           ctx.fillRect(rx, ry, 1, 1);
         };
         const rect = (x, y, w, h, col) => {
-          if (w <= 0 || h <= 0) return;
+          const rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
+          if (rw <= 0 || rh <= 0) return;
           ctx.fillStyle = col;
-          ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+          ctx.fillRect(rx, ry, rw, rh);
+        };
+        const ellipse = (cx, cy, rx, ry, col) => {
+          if (rx <= 0 || ry <= 0) return;
+          ctx.fillStyle = col;
+          const y0 = Math.max(0, Math.ceil(cy - ry));
+          const y1 = Math.min(PX_H - 1, Math.floor(cy + ry));
+          const invRy2 = 1 / (ry * ry);
+          for (let y = y0; y <= y1; y++) {
+            const dy = y - cy;
+            const t = 1 - dy * dy * invRy2;
+            if (t <= 0) continue;
+            const hw = Math.floor(rx * Math.sqrt(t));
+            if (hw >= 0) ctx.fillRect(Math.round(cx - hw), y, hw * 2 + 1, 1);
+          }
+        };
+        const roundRect = (x, y, w, h, r, col) => {
+          const rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
+          const rr = Math.min(Math.round(r), Math.floor(rw / 2), Math.floor(rh / 2));
+          if (rw <= 0 || rh <= 0) return;
+          ctx.fillStyle = col;
+          for (let dy = 0; dy < rh; dy++) {
+            let inset = 0;
+            if (dy < rr) {
+              const d = rr - dy - 0.5;
+              inset = Math.max(0, Math.round(rr - Math.sqrt(Math.max(0, rr * rr - d * d))));
+            } else if (dy >= rh - rr) {
+              const d = dy - (rh - rr) + 0.5;
+              inset = Math.max(0, Math.round(rr - Math.sqrt(Math.max(0, rr * rr - d * d))));
+            }
+            const span = rw - inset * 2;
+            if (span > 0) ctx.fillRect(rx + inset, ry + dy, span, 1);
+          }
+        };
+        const tri = (x0, y0, x1, y1, x2, y2, col) => {
+          ctx.fillStyle = col;
+          const pts = [[x0, y0], [x1, y1], [x2, y2]].sort((a, b) => a[1] - b[1]);
+          const [ax, ay] = pts[0], [bx, by] = pts[1], [cx2, cy2] = pts[2];
+          const minY = Math.max(0, Math.ceil(ay));
+          const maxY = Math.min(PX_H - 1, Math.floor(cy2));
+          const lerpX = (p0x, p0y, p1x, p1y, y) => (p1y === p0y ? p0x : p0x + ((p1x - p0x) * (y - p0y)) / (p1y - p0y));
+          for (let y = minY; y <= maxY; y++) {
+            const xa = lerpX(ax, ay, cx2, cy2, y);
+            const xb = y < by ? lerpX(ax, ay, bx, by, y) : lerpX(bx, by, cx2, cy2, y);
+            const lx = Math.round(Math.min(xa, xb));
+            const rx = Math.round(Math.max(xa, xb));
+            if (rx >= lx) ctx.fillRect(lx, y, rx - lx + 1, 1);
+          }
+        };
+
+        // ---- Smooth Hue-Shifted Hair Gradient Palette ----
+        const hMid1 = mixHex(ch.h1, ch.h2, 0.5);
+        const hMid2 = mixHex(ch.h2, ch.h3, 0.5);
+        const hTip = mixHex(ch.h3, ch.rim, 0.58);
+        const hEdge = hueShiftShade(ch.h2, 0.24);
+        const hairGradAt = (y, x, yTop, yBot) => {
+          const span = Math.max(1, yBot - yTop);
+          const dither = ((x + y) & 1) ? 0.045 : -0.045;
+          const t = Math.max(0, Math.min(1, (y - yTop) / span + dither));
+          if (t < 0.24) return ch.h1;
+          if (t < 0.46) return hMid1;
+          if (t < 0.68) return ch.h2;
+          if (t < 0.84) return hMid2;
+          return t < 0.93 ? ch.h3 : hTip;
+        };
+
+        const finalizeSprite = (shadowSpec, limbCutY) => {
+          applySlimSelOut(ctx, PX_W, PX_H, limbCutY == null ? 38 : limbCutY);
+          const out = document.createElement('canvas');
+          out.width = PX_W; out.height = PX_H;
+          const octx = out.getContext('2d');
+          octx.imageSmoothingEnabled = false;
+          if (shadowSpec) {
+            const drawShd = (cx, cy, rx, ry, col) => {
+              octx.fillStyle = col;
+              const y0 = Math.max(0, Math.ceil(cy - ry));
+              const y1 = Math.min(PX_H - 1, Math.floor(cy + ry));
+              for (let y = y0; y <= y1; y++) {
+                const dy = y - cy;
+                const t = 1 - (dy * dy) / (ry * ry);
+                if (t <= 0) continue;
+                const hw = Math.floor(rx * Math.sqrt(t));
+                octx.fillRect(Math.round(cx - hw), y, hw * 2 + 1, 1);
+              }
+            };
+            drawShd(shadowSpec.cx, shadowSpec.cy, shadowSpec.rx, shadowSpec.ry, 'rgba(30, 18, 46, 0.24)');
+            drawShd(shadowSpec.cx, shadowSpec.cy, Math.round(shadowSpec.rx * 0.6), Math.max(1, shadowSpec.ry - 1), 'rgba(30, 18, 46, 0.20)');
+          }
+          octx.drawImage(fg, 0, 0);
+          const url = out.toDataURL();
+          spriteCache.set(key, url);
+          return url;
+        };
+
+        // ---- Living 6x7 Jewel Eyes (with Natural Blink + Glancing Gaze: c/l/r/u/d/b) ----
+        const eyeDeep = hueShiftShade(ch.eye1, 0.36);
+        const eyeGlow = mixHex(ch.eye2, '#fff6cc', 0.48);
+        const drawJewelEye = (ex, ey, mode, isLeft) => {
+          if (mode === 'closed' || (gaze === 'b' && (mode === 'open' || mode === 'smug'))) {
+            rect(ex + 1, ey + 4, 4, 1, OUT);
+            px(ex, ey + 3, '#58386e'); px(ex + 5, ey + 3, '#58386e');
+            px(ex + 2, ey + 5, '#d89ab4'); px(ex + 3, ey + 5, '#d89ab4');
+            return;
+          }
+          if (mode === 'happy_arc' || mode === 'wink') {
+            rect(ex + 1, ey + 3, 4, 1, OUT);
+            px(ex, ey + 4, OUT); px(ex + 5, ey + 4, OUT);
+            px(ex + 2, ey + 2, '#5e3c73'); px(ex + 3, ey + 2, '#5e3c73');
+            return;
+          }
+          if (mode === 'dangling_l') {
+            px(ex + 1, ey + 2, OUT); px(ex + 2, ey + 3, OUT); px(ex + 3, ey + 4, OUT);
+            px(ex + 2, ey + 5, OUT); px(ex + 1, ey + 6, OUT);
+            return;
+          }
+          if (mode === 'dangling_r') {
+            px(ex + 4, ey + 2, OUT); px(ex + 3, ey + 3, OUT); px(ex + 2, ey + 4, OUT);
+            px(ex + 3, ey + 5, OUT); px(ex + 4, ey + 6, OUT);
+            return;
+          }
+          const isSmug = mode === 'smug';
+          const ty = isSmug ? ey + 1 : ey;
+          const eyeH = isSmug ? 5 : 6;
+          // Crisp sclera + soft lavender upper shade
+          rect(ex, ty + 1, 6, eyeH, '#ffffff');
+          rect(ex, ty + 1, 6, 1, '#dfd6ef');
+
+          // Compute living iris position based on gaze ('c'|'l'|'r'|'u'|'d')
+          let ix = isLeft ? ex + 1 : ex + 1;
+          let iyOff = 0;
+          if (gaze === 'l') ix = ex;
+          else if (gaze === 'r') ix = ex + 2;
+          else if (gaze === 'c') ix = isLeft ? ex + 2 : ex;
+          if (gaze === 'u') iyOff = -1;
+          else if (gaze === 'd') iyOff = 1;
+
+          const iTop = Math.max(ty + 1, ty + 1 + iyOff);
+          const iBot = Math.min(ty + eyeH, iTop + 5);
+          const iH = Math.max(3, iBot - iTop);
+
+          // Rich 4px layered jewel iris
+          rect(ix, iTop, 4, Math.min(2, iH), eyeDeep);
+          if (iH > 2) rect(ix, iTop + 2, 4, Math.min(2, iH - 2), ch.eye1);
+          if (iH > 3) rect(ix, iTop + 3, 4, iH - 3, ch.eye2);
+          rect(ix + 1, iBot - 1, 2, 1, eyeGlow);
+
+          // Expressive moving pupil
+          const pY = Math.max(ty + 2, Math.min(ty + eyeH - 2, ty + 3 + iyOff));
+          rect(ix + 1, pY, 2, 1, '#261233');
+
+          // Dual animated catchlights (subtle sparkle shift)
+          const glX = gaze === 'r' ? ix + 1 : ix;
+          rect(glX, Math.max(ty + 1, iTop + 1), 2, 1, '#ffffff');
+          px(glX, Math.min(ty + eyeH - 1, iTop + 2), '#ffffff');
+          px(ix + (gaze === 'l' ? 2 : 3), Math.min(ty + eyeH - 1, iBot - 1), '#ffffff');
+
+          // Winged anime upper lash
+          rect(ex, ty, 6, 1, OUT);
+          rect(ex + 1, ty - 1, 4, 1, '#4c2c5e');
+          px(isLeft ? ex - 1 : ex + 6, ty + 1, OUT);
         };
 
         const drawGlasses = (gy, isRight) => {
+          const fr = '#261830';
+          const gl = 'rgba(232, 224, 255, 0.24)';
           if (isRight) {
-            rect(35, gy - 1, 8, 1, '#18101a'); rect(35, gy + 7, 8, 1, '#18101a');
-            rect(35, gy, 1, 7, '#18101a'); rect(42, gy, 1, 7, '#18101a');
-            rect(28, gy + 2, 7, 1, '#18101a');
+            rect(33, gy, 7, 7, gl);
+            rect(32, gy - 1, 9, 1, fr); rect(32, gy + 7, 9, 1, fr);
+            rect(32, gy, 1, 7, fr); rect(40, gy, 1, 7, fr);
+            rect(26, gy + 2, 6, 1, fr);
+            px(34, gy + 1, '#ffffff');
           } else {
-            rect(18, gy - 1, 8, 1, '#18101a'); rect(18, gy + 7, 8, 1, '#18101a');
-            rect(18, gy, 1, 7, '#18101a'); rect(25, gy, 1, 7, '#18101a');
-            rect(34, gy - 1, 8, 1, '#18101a'); rect(34, gy + 7, 8, 1, '#18101a');
-            rect(34, gy, 1, 7, '#18101a'); rect(41, gy, 1, 7, '#18101a');
-            rect(26, gy + 2, 8, 1, '#18101a');
+            [23, 33].forEach((gx) => {
+              rect(gx + 1, gy, 6, 7, gl);
+              rect(gx, gy - 1, 8, 1, fr); rect(gx, gy + 7, 8, 1, fr);
+              rect(gx, gy, 1, 7, fr); rect(gx + 7, gy, 1, 7, fr);
+              px(gx + 2, gy + 1, '#ffffff');
+            });
+            rect(31, gy + 2, 2, 1, fr);
           }
         };
 
-        const drawOutfitTorso = (by, d, isSeated) => {
+        // ---- Slim Delicate SD Head ----
+        const drawSDHead = (hy, d, opts) => {
+          const isRight = d === 'right';
+          const isUp = d === 'up';
+          const forcedMode = opts && opts.eyeMode;
+          const smugDef = opts && opts.smugDefault;
+
+          if (!isUp && !isRight) {
+            px(21, hy + 13, SK_SHD); rect(22, hy + 12, 1, 3, SK_BASE);
+            px(42, hy + 13, SK_SHD); rect(41, hy + 12, 1, 3, SK_BASE);
+          } else if (isRight) {
+            px(25, hy + 13, SK_SHD); rect(26, hy + 12, 1, 3, SK_BASE);
+          }
+
+          if (isRight) {
+            ellipse(32, hy + 11, 8.5, 7.6, SK_BASE);
+            ellipse(33, hy + 13.5, 7.8, 5.5, SK_BASE);
+            rect(27, hy + 18, 11, 1, SK_SHD);
+          } else {
+            ellipse(32, hy + 11, 9.2, 7.6, SK_BASE);
+            ellipse(32, hy + 13.8, 8.6, 5.4, SK_BASE);
+            rect(26, hy + 18, 12, 1, SK_SHD);
+          }
+
+          if (!isUp) {
+            rect(isRight ? 26 : 24, hy + 6, isRight ? 13 : 16, 2, SK_SHD);
+            const ey = hy + 9;
+            const eyesClosed = expr === 'kiss';
+            const isSmug = smugDef || expr === 'smug' || expr === 'annoyed' || ch.id === 'flare' || skin === 'latex_domina';
+            const blushC = (expr === 'blush' || expr === 'kiss' || forcedMode === 'dangling') ? '#ff7aa8' : ch.blushCol;
+            const blushSoft = mixHex(blushC, SK_BASE, 0.45);
+
+            if (isRight) {
+              const eMode = forcedMode === 'dangling'
+                ? 'dangling_r'
+                : (eyesClosed ? 'closed' : ((expr === 'happy' && (ch.id === 'marin' || ch.id === 'kuroka')) ? 'happy_arc' : (isSmug ? 'smug' : 'open')));
+              drawJewelEye(33, ey, eMode, false);
+              rect(34, ey - 3, 4, 1, ch.hShd);
+              rect(32, ey + 7, 4, 2, blushSoft); rect(33, ey + 7, 2, 1, blushC);
+              if (expr === 'happy') { rect(37, ey + 8, 2, 2, '#e14974'); }
+              else if (expr === 'kiss') { px(38, ey + 8, '#e11d48'); }
+              else if (expr === 'smug') { rect(37, ey + 8, 2, 1, '#b85a74'); }
+            } else {
+              const lMode = forcedMode === 'dangling'
+                ? 'dangling_l'
+                : (eyesClosed ? 'closed' : (isSmug ? 'smug' : 'open'));
+              const rMode = forcedMode === 'dangling'
+                ? 'dangling_r'
+                : (eyesClosed ? 'closed' : (((expr === 'happy' || expr === 'smug') && (ch.id === 'marin' || ch.id === 'kuroka')) ? 'wink' : (isSmug ? 'smug' : 'open')));
+              drawJewelEye(24, ey, lMode, true);
+              drawJewelEye(34, ey, rMode, false);
+              if (expr === 'annoyed') {
+                rect(25, ey - 3, 3, 1, ch.hShd); px(28, ey - 2, ch.hShd);
+                rect(36, ey - 3, 3, 1, ch.hShd); px(35, ey - 2, ch.hShd);
+              } else {
+                const browLift = gaze === 'u' ? -1 : 0;
+                rect(25, ey - 3 + browLift, 3, 1, ch.hShd);
+                rect(36, ey - 3 + browLift, 3, 1, ch.hShd);
+              }
+              rect(23, ey + 7, 4, 2, blushSoft); rect(24, ey + 7, 2, 1, blushC);
+              rect(37, ey + 7, 4, 2, blushSoft); rect(38, ey + 7, 2, 1, blushC);
+              if (forcedMode === 'dangling') {
+                rect(31, ey + 7, 2, 2, '#e14974');
+              } else if (expr === 'happy') {
+                rect(30, ey + 7, 4, 2, '#e14974'); rect(31, ey + 8, 2, 1, '#ff9eb8');
+              } else if (expr === 'annoyed') {
+                rect(30, ey + 8, 4, 1, '#b84b68');
+              } else if (expr === 'kiss') {
+                rect(31, ey + 8, 2, 1, '#e11d48');
+              } else if (smugDef || expr === 'smug') {
+                rect(31, ey + 8, 2, 1, '#b85a74'); px(33, ey + 7, '#b85a74');
+              } else {
+                rect(31, ey + 8, 2, 1, '#dba0aa');
+              }
+            }
+          }
+        };
+
+        // ---- Back Hair for Front / Side Views (moves dynamically with bob & sway!) ----
+        const drawSDBackHair = (hy, hBot, d, sway) => {
+          const isLong = !(ch.id === 'yui' || ch.id === 'norn' || ch.id === 'mika');
+          const yTop = hy + 3;
+          if (d === 'right') {
+            for (let y = yTop; y <= hBot; y++) {
+              const t = (y - yTop) / Math.max(1, hBot - yTop);
+              const drift = Math.floor(t * 5) + (y > hy + 17 ? sway : 0);
+              const sx = Math.max(9, 19 - drift);
+              const sw = Math.round(16 + Math.pow(t, 2.2) * 5);
+              for (let x = sx; x < sx + sw; x++) px(x, y, hairGradAt(y, x, yTop, hBot));
+              px(sx, y, hEdge);
+              px(sx + sw - 1, y, ch.rim);
+            }
+            if (isLong) {
+              ellipse(18 + sway, hBot - 3, 6.5, 4.2, hTip);
+              ellipse(16 + sway, hBot - 4, 3.5, 2.2, mixHex(hTip, ch.hi, 0.35));
+            }
+          } else {
+            for (let y = yTop; y <= hBot; y++) {
+              const t = (y - yTop) / Math.max(1, hBot - yTop);
+              const lowFlare = t > 0.65 ? Math.round(((t - 0.65) / 0.35) * 4) : 0;
+              const waveDx = y > hy + 20 ? Math.round(sway * (0.4 + 0.8 * t)) : 0;
+              const sx = 20 - lowFlare + waveDx;
+              const sw = 24 + lowFlare * 2;
+              for (let x = sx; x < sx + sw; x++) px(x, y, hairGradAt(y, x, yTop, hBot));
+              px(sx, y, hEdge);
+              px(sx + sw - 1, y, ch.rim);
+            }
+            if (isLong) {
+              const swirlC = mixHex(hTip, ch.hi, 0.32);
+              ellipse(18 + sway, hBot - 3, 6.8, 4.2, hTip);
+              ellipse(17 + sway, hBot - 4, 3.8, 2.2, swirlC);
+              px(16 + sway, hBot - 4, ch.hi); px(19 + sway, hBot - 2, ch.hi);
+              ellipse(44 + sway, hBot - 2, 4.8, 3.2, hTip);
+              ellipse(45 + sway, hBot - 3, 2.5, 1.8, swirlC);
+            } else {
+              ellipse(21 + Math.round(sway * 0.5), hBot - 1, 3, 2.5, ch.h3);
+              ellipse(43 + Math.round(sway * 0.5), hBot - 1, 3, 2.5, ch.h3);
+            }
+            if (ch.id === 'kuroka') {
+              roundRect(16, hy + 8, 4, 15, 2, ch.h1);
+              roundRect(44, hy + 8, 4, 15, 2, ch.h1);
+            }
+          }
+        };
+
+        // ---- Dedicated Back-View Hair Curtain when Walking UP (`dir === 'up'`) ----
+        // Soft rounded wavy curtain (no pointy triangles!) that moves & sways naturally with stride
+        const drawUpViewHairCurtain = (hy, bob, sway) => {
+          const isLong = !(ch.id === 'yui' || ch.id === 'norn' || ch.id === 'mika');
+          const yTop = hy + 1;
+          const hBot = isLong ? (54 + bob) : (40 + bob);
+
+          // Plush rounded back-of-head crown
+          ellipse(32, hy + 8, 11.5, 8.2, ch.h1);
+
+          // Smooth flowing hair curtain covering shoulders & back (gently flared, softly rounded hem)
+          for (let y = hy + 8; y <= hBot; y++) {
+            const t = (y - (hy + 8)) / Math.max(1, hBot - (hy + 8));
+            const flare = isLong ? (t > 0.5 ? Math.round(((t - 0.5) / 0.5) * 3) : 0) : Math.round(Math.sin(t * Math.PI) * 1);
+            const taperBottom = t > 0.88 ? Math.round(((t - 0.88) / 0.12) * 2) : 0;
+            const waveX = Math.round(Math.pow(t, 1.3) * sway * 1.6);
+            const sx = 20 - flare + taperBottom + waveX;
+            const sw = 24 + flare * 2 - taperBottom * 2;
+            for (let x = sx; x < sx + sw; x++) {
+              px(x, y, hairGradAt(y, x, yTop, hBot + 2));
+            }
+            px(sx, y, hEdge);
+            px(sx + sw - 1, y, ch.rim);
+            // Soft internal lock shading lines that follow the sway curve
+            if (isLong && y > hy + 16 && y < hBot - 3) {
+              if ((y + 1) % 3 !== 0) {
+                px(27 + waveX, y, hEdge);
+                px(36 + waveX, y, hEdge);
+              }
+            }
+          }
+
+          // Glossy anime crown halo on back of head
+          rect(25, hy + 5, 4, 2, ch.hi); px(29, hy + 4, ch.hi);
+          rect(34, hy + 4, 5, 2, ch.hi); px(39, hy + 5, ch.hi);
+
+          // Soft rounded wavy bottom hem (plush overlapping curves instead of jagged triangles!)
+          const wTip = Math.round(sway * 1.6);
+          if (isLong) {
+            const curlHi = mixHex(hTip, ch.hi, 0.30);
+            ellipse(22 + wTip, hBot - 1, 4.5, 2.8, hTip);
+            ellipse(28 + wTip, hBot, 4.8, 3.0, ch.h3);
+            ellipse(35 + wTip, hBot, 4.8, 3.0, ch.h3);
+            ellipse(42 + wTip, hBot - 1, 4.5, 2.8, hTip);
+            // Soft pastel bounce highlights near the rounded bottom waves
+            rect(21 + wTip, hBot - 2, 2, 1, curlHi);
+            rect(30 + wTip, hBot - 1, 4, 1, hTip);
+            rect(41 + wTip, hBot - 2, 2, 1, curlHi);
+          } else {
+            const bTip = Math.round(sway * 0.8);
+            ellipse(24 + bTip, hBot, 4.2, 2.2, ch.h3);
+            ellipse(32 + bTip, hBot + 0.5, 5.2, 2.4, ch.h3);
+            ellipse(40 + bTip, hBot, 4.2, 2.2, ch.h3);
+          }
+          if (ch.id === 'kuroka') {
+            roundRect(16, hy + 8, 4, 15, 2, ch.h1);
+            roundRect(44, hy + 8, 4, 15, 2, ch.h1);
+          }
+        };
+
+        // ---- Snug Asymmetric Front Hair & Crown ----
+        const drawSDFrontHair = (hy, d, sway) => {
+          if (d === 'up') return; // Handled by drawUpViewHairCurtain!
+          const sw = sway || 0;
+
+          ellipse(32, hy + 4, 11.5, 6, ch.h1);
+          ellipse(32, hy + 6.5, 11.8, 4, ch.h1);
+
+          rect(25, hy + 3, 3, 1, ch.hi); px(28, hy + 2, ch.hi);
+          rect(34, hy + 2, 4, 1, ch.hi); px(38, hy + 3, ch.hi);
+
+          if (d === 'right') {
+            rect(29, hy + 5, 12, 4, ch.h1);
+            tri(30, hy + 8, 35, hy + 8, 32, hy + 11, ch.h1);
+            tri(35, hy + 8, 41, hy + 8, 39, hy + 11, ch.h1);
+            roundRect(21, hy + 6, 8, 14, 2, ch.h2);
+            rect(22, hy + 6, 6, 6, ch.h1);
+            tri(27, hy + 8, 31, hy + 8, 28 + sw, hy + 19, ch.h2);
+          } else if (ch.hasBangs) {
+            rect(21, hy + 4, 22, 4, ch.h1);
+            tri(21, hy + 7, 27, hy + 7, 23, hy + 12, ch.h1);
+            tri(28, hy + 7, 35, hy + 7, 32, hy + 11, ch.h1);
+            tri(34, hy + 7, 43, hy + 7, 39, hy + 12, ch.h1);
+            rect(20, hy + 7, 3, 13, ch.h2); px(20 + sw, hy + 20, ch.h3);
+            rect(41, hy + 7, 3, 13, ch.h2); px(43 + sw, hy + 20, ch.h3);
+          } else {
+            tri(21, hy + 4, 32, hy + 4, 22, hy + 11, ch.h1);
+            tri(32, hy + 4, 43, hy + 4, 42, hy + 11, ch.h1);
+            tri(29, hy + 5, 35, hy + 5, 32, hy + 10, ch.h1);
+            rect(20, hy + 7, 3, 14, ch.h2); px(20 + sw, hy + 21, ch.h3);
+            rect(41, hy + 7, 3, 14, ch.h2); px(43 + sw, hy + 21, ch.h3);
+          }
+        };
+
+        // ---- Hero Signature Head Accessories ----
+        const drawSDHeroAcc = (hy, d) => {
+          if (ch.id === 'yui') {
+            if (d === 'up') return;
+            const hx = d === 'right' ? 26 : 22;
+            rect(hx, hy + 5, 4, 1, '#facc15'); rect(hx, hy + 7, 4, 1, '#facc15');
+          } else if (ch.id === 'kuroka') {
+            if (d === 'right') {
+              tri(25, hy + 3, 31, hy + 3, 27, Math.max(1, hy - 5), '#1f1b2e');
+              tri(26, hy + 2, 30, hy + 2, 28, Math.max(2, hy - 3), '#f7b2c4');
+              if (d !== 'up') rect(37, hy + 6, 2, 2, GOLD);
+            } else {
+              tri(19, hy + 4, 26, hy + 2, 20, Math.max(1, hy - 5), '#1f1b2e');
+              if (d !== 'up') tri(21, hy + 3, 25, hy + 2, 22, Math.max(2, hy - 3), '#f7b2c4');
+              tri(38, hy + 2, 45, hy + 4, 44, Math.max(1, hy - 5), '#1f1b2e');
+              if (d !== 'up') tri(39, hy + 2, 43, hy + 3, 42, Math.max(2, hy - 3), '#f7b2c4');
+              if (d === 'down') { rect(31, hy + 6, 2, 2, GOLD); px(31, hy + 6, '#ffffff'); }
+            }
+          } else if (ch.id === 'albedo') {
+            if (d === 'right') {
+              ellipse(26, Math.max(5, hy - 1), 5, 4.5, '#3b2b4a');
+              ellipse(25, Math.max(4, hy - 2), 3, 2.5, '#5b4470');
+              px(24, Math.max(3, hy - 3), '#a78bfa');
+            } else {
+              ellipse(21, Math.max(5, hy), 5, 4.5, '#3b2b4a');
+              ellipse(20, Math.max(4, hy - 1), 3, 2.5, '#5e4675');
+              px(19, Math.max(3, hy - 2), '#a78bfa');
+              ellipse(43, Math.max(5, hy), 5, 4.5, '#3b2b4a');
+              ellipse(44, Math.max(4, hy - 1), 3, 2.5, '#5e4675');
+              px(45, Math.max(3, hy - 2), '#a78bfa');
+            }
+          } else if (ch.id === 'yor') {
+            ellipse(32, hy + 2, 18, 3, '#e8cb88');
+            ellipse(32, hy + 3, 17, 2, '#caa358');
+            ellipse(32, hy - 1, 10, 4.2, '#f0d89c');
+            rect(22, hy - 1, 20, 2, '#be123c');
+            rect(24, hy - 1, 16, 1, '#fb7185');
+          } else if (ch.id === 'flare') {
+            if (d === 'right') {
+              ellipse(26, hy + 16, 2, 2, '#2fa5c9'); px(25, hy + 15, '#cffafe');
+            } else {
+              ellipse(20, hy + 16, 2, 2, '#2fa5c9'); px(19, hy + 15, '#cffafe');
+              ellipse(44, hy + 16, 2, 2, '#2fa5c9'); px(43, hy + 15, '#cffafe');
+            }
+          } else if (ch.id === 'lucy' && d !== 'up') {
+            drawGlasses(hy + 9, d === 'right');
+            const cx = d === 'right' ? 25 : 38;
+            rect(cx, hy + 4, 5, 2, '#fb7185');
+            rect(cx + 1, hy + 4, 3, 1, '#ffe4e6');
+          }
+        };
+
+        const drawSDSkinAcc = (hy, d) => {
+          if (skin === 'strict_teacher' && d !== 'up' && ch.id !== 'lucy') {
+            drawGlasses(hy + 9, d === 'right');
+          } else if (skin === 'bunny_vip') {
+            if (d === 'right') {
+              ellipse(28, Math.max(5, hy - 4), 2.5, 5.5, '#251a2e');
+              ellipse(29, Math.max(6, hy - 3), 1.2, 3.8, '#fda4af');
+            } else {
+              ellipse(25, Math.max(5, hy - 4), 2.5, 5.5, '#251a2e');
+              if (d !== 'up') ellipse(26, Math.max(6, hy - 3), 1.2, 3.8, '#fda4af');
+              ellipse(39, Math.max(5, hy - 4), 2.5, 5.5, '#251a2e');
+              if (d !== 'up') ellipse(38, Math.max(6, hy - 3), 1.2, 3.8, '#fda4af');
+            }
+          } else if (skin === 'after_dark_lace' && d !== 'up') {
+            const rx = d === 'right' ? 25 : 39;
+            ellipse(rx, hy + 4, 2.5, 2.5, '#be123c');
+            px(rx, hy + 3, '#fda4af');
+            px(rx + 2, hy + 5, '#22c55e');
+          } else if (skin === 'micro_filming' && d !== 'up' && ch.id !== 'lucy') {
+            const cx = d === 'right' ? 25 : 38;
+            rect(cx, hy + 4, 5, 2, '#fb7185');
+            rect(cx + 1, hy + 4, 3, 1, '#ffe4e6');
+          }
+        };
+
+        // ---- Expressive Sculpted Bust Helper (moves cleanly WITH torso `by` + subtle lively stride sway!) ----
+        const drawSculptedBust = (by, d, colMain, colHi, colShd, opts) => {
           const isBusty = ch.body === 'busty';
+          const isCurvy = ch.body === 'curvy';
+          // Sync strictly to torso `by` (never cancel `bob`!), with gentle stride lift/sway
+          const cy = by + 3;
+          const strideShift = (opts && opts.staticBust) ? 0 : (frame === 0 ? -0.4 : frame === 2 ? 0.4 : 0);
+          const rx = isBusty ? 3.2 : (isCurvy ? 2.8 : 2.2);
+          const ry = isBusty ? 2.6 : (isCurvy ? 2.2 : 1.7);
+          const sep = isBusty ? 2.6 : (isCurvy ? 2.4 : 2.1);
+
+          if (d === 'right') {
+            const proX = (isBusty ? 37 : (isCurvy ? 36.2 : 35.4)) + (frame === 1 ? 0.3 : 0);
+            if (opts.bareTop) {
+              ellipse(proX, cy - 0.5, rx + 0.3, ry + 0.2, SK_BASE);
+              px(proX + 0.5, cy - ry, SK_HI);
+            }
+            ellipse(proX, cy + 0.3, rx, ry, colMain);
+            rect(proX - 1, cy - Math.floor(ry) + 1, Math.max(2, Math.round(rx)), 1, colHi);
+            rect(proX - 2, cy + Math.floor(ry), Math.max(3, Math.round(rx + 1)), 1, colShd);
+            rect(proX - 3, cy + Math.floor(ry) + 1, 3, 1, SK_OCC);
+            return;
+          }
+          if (d === 'up') return;
+
+          // Front view: moves vertically in lockstep with `by` (`43 -> 42 -> 43 -> 42`) + subtle stride shift
+          const lx = 32 - sep + strideShift;
+          const rxCenter = 32 + sep + strideShift;
+          if (opts.bareTop) {
+            ellipse(lx, cy - 0.7, rx, ry, SK_BASE);
+            ellipse(rxCenter, cy - 0.7, rx, ry, SK_BASE);
+            px(lx - 0.5, cy - ry, SK_HI); px(rxCenter + 0.5, cy - ry, SK_HI);
+          }
+          ellipse(lx, cy + (opts.micro ? 0.5 : 0.2), rx, opts.micro ? Math.max(1.6, ry - 0.4) : ry, colMain);
+          ellipse(rxCenter, cy + (opts.micro ? 0.5 : 0.2), rx, opts.micro ? Math.max(1.6, ry - 0.4) : ry, colMain);
+
+          // Glossy highlights on upper curves (lifts cleanly with `cy`)
+          rect(lx - 1, cy - Math.floor(ry) + 1, 2, 1, colHi);
+          rect(rxCenter, cy - Math.floor(ry) + 1, 2, 1, colHi);
+
+          // Deep cleavage line & soft skin valley synced to `by`
+          const midX = Math.round(31 + strideShift);
+          if (opts.cleavage !== false) {
+            rect(midX, by + 1, 2, isBusty ? 4 : 3, SK_BASE);
+            rect(midX + 0.5, by + 2, 1, isBusty ? 3 : 2, SK_OCC);
+          } else {
+            rect(midX, by + 2, 2, isBusty ? 3 : 2, colShd);
+          }
+
+          // Under-bust shadow arc synced to `cy`
+          rect(Math.round(lx - rx + 1), Math.round(cy + ry), Math.round(rx * 2 - 1), 1, colShd);
+          rect(Math.round(rxCenter - rx + 1), Math.round(cy + ry), Math.round(rx * 2 - 1), 1, colShd);
+          if (opts.bareUnder !== false) {
+            rect(Math.round(29 + strideShift), Math.round(cy + ry) + 1, 6, 1, SK_OCC);
+          }
+        };
+
+        // ---- Slender Waist + Expressive Bust Outfits (All 6 Skins + Hero Signatures) ----
+        const drawSDOutfit = (by, d, isSeated) => {
           const effectiveOutfit = skin === 'default' ? ch.outfit : skin;
+          const isBusty = ch.body === 'busty';
 
           if (effectiveOutfit === 'micro_filming' || effectiveOutfit === 'bikini_micro_lucy') {
-            const c1 = '#be123c', c2 = '#fb7185', cHi = '#fda4af';
+            const c1 = '#be123c', c2 = '#fb7185', cHi = '#fda4af', cShd = '#881337';
             if (d === 'right') {
-              rect(34, by + 1, 7, 8, SK_BASE);
-              rect(36, by + 2, 5, 5, c1); rect(37, by + 2, 3, 1, cHi);
-              rect(23, by + 4, 13, 1, c2); rect(23, by + 14, 13, 1, c2);
-              rect(28, by + 13, 6, 3, c1);
+              rect(29, by - 1, 6, 1, '#2d1a38');
+              rect(28, by + 3, 8, 1, c2);
+              drawSculptedBust(by, 'right', c1, cHi, cShd, { bareTop: true, micro: true });
+              rect(28, by + 8, 8, 1, c2); rect(31, by + 8, 3, 3, c1);
             } else if (d === 'up') {
-              rect(20, by + 4, 20, 1, c2); rect(29, by + 3, 2, 3, c1);
-              rect(21, by + 14, 18, 1, c2); rect(27, by + 14, 6, 3, c1);
+              rect(28, by + 3, 8, 1, c2); rect(31, by + 2, 2, 2, c1);
+              rect(28, by + 8, 8, 1, c2); rect(30, by + 8, 4, 3, c1);
             } else {
-              rect(20, by + 1, 20, 8, SK_BASE);
-              rect(29, by + 1, 2, 7, SK_OCC); rect(21, by + 8, 18, 1, SK_OCC);
-              rect(22, by + 2, 6, 5, c1); rect(23, by + 2, 4, 1, cHi);
-              rect(32, by + 2, 6, 5, c1); rect(33, by + 2, 4, 1, cHi);
-              rect(20, by + 4, 2, 1, c2); rect(38, by + 4, 2, 1, c2); rect(28, by + 4, 4, 1, c2);
-              rect(21, by + 14, 18, 1, c2); rect(26, by + 14, 8, 2, c1); rect(28, by + 16, 4, 2, c1);
+              rect(29, by - 1, 6, 1, '#2d1a38'); px(32, by - 1, '#fb7185');
+              rect(28, by + 3, 8, 1, c2);
+              drawSculptedBust(by, 'down', c1, cHi, cShd, { bareTop: true, micro: true, cleavage: true });
+              // Thin halter strings up to neck
+              px(29, by, c2); px(34, by, c2);
+              rect(28, by + 8, 8, 1, c2); tri(29, by + 8, 35, by + 8, 32, by + 11, c1);
             }
           } else if (effectiveOutfit === 'strict_teacher') {
-            // Open-collar white blouse + deep V neckline + dark pencil mini-skirt + pointer stick
             if (d === 'right') {
-              rect(22, by, 15, 10, '#f8fafc'); rect(33, by + 1, 5, 7, '#e2e8f0');
-              rect(22, by + 10, 15, 7, '#1e293b'); rect(22, by + 10, 15, 1, '#be123c');
-              if (!isSeated) rect(39, by + 2, 2, 16, '#92400e');
+              rect(28, by, 8, 6, '#f8fafc');
+              drawSculptedBust(by, 'right', '#f8fafc', '#ffffff', '#cbd5e1', { bareTop: false, bareUnder: false });
+              rect(27, by + 6, 10, 5, '#1e293b'); rect(27, by + 6, 10, 1, '#be123c');
+              if (!isSeated) { rect(39, by - 2, 1, 11, '#a16207'); px(39, by - 3, '#fef08a'); }
             } else if (d === 'up') {
-              rect(20, by, 20, 10, '#f8fafc'); rect(20, by + 10, 20, 7, '#1e293b');
+              rect(28, by, 8, 6, '#f8fafc');
+              rect(27, by + 6, 10, 5, '#1e293b');
             } else {
-              rect(20, by, 20, 10, '#f8fafc');
-              rect(27, by, 6, 6, SK_BASE); rect(29, by + 2, 2, 4, SK_OCC); // V cleavage
-              rect(26, by, 1, 6, '#cbd5e1'); rect(33, by, 1, 6, '#cbd5e1');
-              rect(29, by + 6, 2, 4, '#be123c'); // tie
-              rect(19, by + 10, 22, 7, '#1e293b'); rect(19, by + 10, 22, 1, '#94a3b8');
-              if (!isSeated) { rect(43, by - 4, 2, 19, '#a16207'); px(43, by - 5, '#fef08a'); } // pointer
+              rect(28, by, 8, 6, '#f8fafc');
+              drawSculptedBust(by, 'down', '#f8fafc', '#ffffff', '#cbd5e1', { bareTop: true, cleavage: true, bareUnder: false });
+              rect(31, by + 4, 2, 3, '#be123c');
+              rect(28, by + 6, 8, 1, '#64748b'); px(32, by + 6, GOLD);
+              rect(27, by + 7, 10, 4, '#1e293b');
+              if (!isSeated) { rect(40, by - 3, 1, 12, '#a16207'); px(40, by - 4, '#fef08a'); }
             }
           } else if (effectiveOutfit === 'latex_domina') {
-            // Glossy black latex bodysuit + crimson straps + spiked choker + riding crop!
             if (d === 'right') {
-              rect(23, by - 1, 13, 2, '#0f0d14'); px(34, by - 1, '#f43f5e');
-              rect(22, by + 1, 16, 15, '#14111a');
-              rect(34, by + 2, 4, 5, '#3b334a'); // gloss highlight
-              rect(22, by + 5, 15, 1, '#e11d48'); rect(22, by + 11, 15, 1, '#e11d48');
-              if (!isSeated) { rect(40, by + 1, 2, 15, '#18101a'); rect(40, by - 2, 4, 3, '#e11d48'); }
+              rect(29, by - 1, 6, 1, '#14111a'); px(34, by - 1, '#f43f5e');
+              rect(28, by + 1, 8, 9, '#1a1524');
+              drawSculptedBust(by, 'right', '#1a1524', '#7a6899', '#0b0812', { bareTop: true, bareUnder: false });
+              rect(28, by + 6, 8, 1, '#e11d48'); rect(28, by + 8, 8, 1, '#e11d48');
+              if (!isSeated) { rect(39, by - 1, 1, 10, '#14111a'); rect(38, by - 3, 3, 2, '#e11d48'); }
             } else if (d === 'up') {
-              rect(20, by + 1, 20, 15, '#14111a'); rect(20, by + 6, 20, 1, '#e11d48');
+              rect(28, by + 1, 8, 9, '#1a1524'); rect(28, by + 5, 8, 1, '#e11d48');
             } else {
-              rect(24, by - 1, 12, 2, '#0f0d14'); px(29, by - 1, '#f43f5e'); px(30, by - 1, '#fda4af'); // choker
-              rect(20, by + 1, 20, 14, '#14111a');
-              rect(22, by + 2, 5, 2, '#524766'); rect(33, by + 2, 5, 2, '#524766'); // latex shine
-              rect(28, by + 1, 4, 4, SK_BASE); rect(29, by + 1, 2, 4, SK_OCC); // keyhole cutout
-              rect(20, by + 8, 20, 1, '#e11d48'); rect(21, by + 12, 18, 1, '#e11d48');
-              rect(24, by + 15, 12, 2, '#14111a');
-              if (!isSeated) { rect(43, by - 2, 2, 16, '#0f0d14'); rect(42, by - 5, 5, 3, '#e11d48'); } // crop
+              rect(29, by - 1, 6, 1, '#14111a'); rect(31, by - 1, 2, 1, '#f43f5e');
+              rect(29, by + 5, 6, 3, '#1a1524');
+              tri(28, by + 8, 36, by + 8, 32, by + 11, '#1a1524');
+              drawSculptedBust(by, 'down', '#1a1524', '#7a6899', '#0b0812', { bareTop: true, cleavage: true, bareUnder: false });
+              rect(29, by + 6, 6, 1, '#e11d48'); rect(28, by + 8, 8, 1, '#e11d48');
+              if (!isSeated) { rect(40, by - 2, 1, 11, '#14111a'); rect(39, by - 4, 3, 2, '#e11d48'); }
             }
           } else if (effectiveOutfit === 'bunny_vip') {
-            // Strapless glossy crimson-black bunny corset + white collar & bow + fluffy tail
             if (d === 'right') {
-              rect(16, by + 12, 5, 5, '#ffffff'); // fluffy tail
-              rect(22, by + 1, 16, 15, '#271224'); rect(34, by + 2, 4, 4, '#be123c');
-              rect(28, by - 1, 8, 2, '#ffffff'); px(35, by, '#fb7185');
+              ellipse(26, by + 8, 2.2, 2.2, '#ffffff');
+              rect(28, by + 2, 8, 8, '#331530');
+              drawSculptedBust(by, 'right', '#881337', '#fb7185', '#271224', { bareTop: true, bareUnder: false });
+              rect(30, by - 1, 5, 1, '#ffffff'); px(34, by, '#fb7185');
             } else if (d === 'up') {
-              rect(20, by + 1, 20, 15, '#271224'); rect(27, by + 12, 6, 5, '#ffffff');
+              rect(28, by + 2, 8, 8, '#331530'); ellipse(32, by + 8, 2.2, 2.2, '#ffffff');
             } else {
-              rect(25, by - 1, 10, 2, '#ffffff'); rect(28, by, 4, 2, '#e11d48'); // bowtie
-              rect(20, by + 2, 20, 13, '#271224');
-              rect(22, by + 2, 6, 2, '#e11d48'); rect(32, by + 2, 6, 2, '#e11d48');
-              rect(29, by + 2, 2, 4, SK_OCC);
-              rect(24, by + 15, 12, 2, '#271224');
+              rect(29, by - 1, 6, 1, '#ffffff'); rect(31, by, 2, 1, '#e11d48');
+              rect(29, by + 5, 6, 3, '#331530');
+              tri(28, by + 8, 36, by + 8, 32, by + 11, '#331530');
+              drawSculptedBust(by, 'down', '#9f1239', '#fb7185', '#331530', { bareTop: true, cleavage: true, bareUnder: false });
             }
           } else if (effectiveOutfit === 'after_dark_lace') {
-            // Translucent plum/crimson lace lingerie + thigh garters
             if (d === 'right') {
-              rect(22, by + 2, 16, 7, '#701a45'); rect(34, by + 2, 4, 2, '#f472b6');
-              rect(23, by + 13, 14, 3, '#701a45'); rect(26, by + 16, 1, 5, '#be185d');
+              drawSculptedBust(by, 'right', '#7a1c4b', '#f9a8d4', '#4a0e2c', { bareTop: true });
+              rect(28, by + 8, 8, 2, '#7a1c4b'); rect(30, by + 10, 1, 3, '#f472b6');
             } else if (d === 'up') {
-              rect(20, by + 4, 20, 2, '#be185d'); rect(21, by + 13, 18, 3, '#701a45');
+              rect(28, by + 2, 8, 2, '#be185d'); rect(28, by + 8, 8, 2, '#7a1c4b');
             } else {
-              rect(20, by + 1, 20, 8, SK_BASE);
-              rect(21, by + 2, 8, 6, '#701a45'); rect(31, by + 2, 8, 6, '#701a45');
-              rect(22, by + 2, 6, 1, '#f472b6'); rect(32, by + 2, 6, 1, '#f472b6');
-              rect(29, by + 2, 2, 5, SK_OCC);
-              rect(22, by + 13, 16, 3, '#701a45'); rect(25, by + 16, 10, 2, '#be185d');
-              // Garter straps on thighs
-              rect(24, by + 16, 1, 5, '#f472b6'); rect(35, by + 16, 1, 5, '#f472b6');
+              drawSculptedBust(by, 'down', '#7a1c4b', '#f9a8d4', '#4a0e2c', { bareTop: true, cleavage: true });
+              rect(28, by + 8, 8, 2, '#7a1c4b'); tri(29, by + 9, 35, by + 9, 32, by + 11, '#be185d');
+              rect(29, by + 10, 1, 3, '#f472b6'); rect(34, by + 10, 1, 3, '#f472b6');
             }
           } else if (effectiveOutfit === 'yui_blazer') {
             if (d === 'right') {
-              rect(22, by, 15, 11, ch.bik1); rect(22, by + 11, 16, 6, '#64748b'); rect(35, by + 3, 2, 3, ch.bik2);
+              rect(28, by, 8, 6, ch.bik1);
+              drawSculptedBust(by, 'right', ch.bik1, ch.bikHi, ch.bikShd, { bareTop: false, bareUnder: false });
+              rect(26, by + 6, 12, 5, '#64748b');
+            } else if (d === 'up') {
+              rect(28, by, 8, 6, ch.bik1); rect(26, by + 6, 12, 5, '#64748b');
             } else {
-              rect(20, by, 20, 11, ch.bik1); rect(27, by, 6, 6, '#f8fafc'); rect(28, by + 2, 4, 3, ch.bik2); rect(19, by + 11, 22, 6, '#64748b');
+              rect(28, by, 8, 6, ch.bik1);
+              drawSculptedBust(by, 'down', ch.bik1, ch.bikHi, ch.bikShd, { bareTop: false, cleavage: false, bareUnder: false });
+              rect(31, by, 2, 3, '#f8fafc'); rect(31, by + 2, 2, 1, ch.bik2);
+              rect(27, by + 6, 10, 2, '#64748b');
+              rect(26, by + 8, 12, 3, '#64748b');
+              rect(29, by + 7, 1, 4, '#475569'); rect(34, by + 7, 1, 4, '#475569');
             }
           } else if (effectiveOutfit === 'camisole_white') {
             if (d === 'right') {
-              rect(22, by + 1, 15, 9, ch.bik1); rect(22, by + 9, 15, 2, ch.bik2); rect(23, by + 13, 13, 4, ch.bik1);
+              rect(28, by + 1, 8, 5, ch.bik1);
+              drawSculptedBust(by, 'right', ch.bik1, '#ffffff', ch.bikShd, { bareTop: true, bareUnder: false });
+              rect(27, by + 6, 10, 5, ch.bik1); rect(27, by + 10, 10, 1, ch.bik2);
+            } else if (d === 'up') {
+              rect(28, by + 1, 8, 5, ch.bik1); rect(27, by + 6, 10, 5, ch.bik1);
             } else {
-              rect(20, by + 1, 20, 9, ch.bik1); rect(20, by + 9, 20, 2, ch.bik2); rect(21, by + 13, 18, 4, ch.bik1);
+              rect(28, by + 1, 8, 5, ch.bik1);
+              drawSculptedBust(by, 'down', ch.bik1, '#ffffff', ch.bikShd, { bareTop: true, cleavage: true, bareUnder: false });
+              rect(27, by + 6, 10, 2, ch.bik1); rect(26, by + 8, 12, 3, ch.bik1);
+              rect(26, by + 10, 12, 1, ch.bik2);
             }
           } else {
-            const bustH = isBusty ? 8 : 7, bustW = isBusty ? 10 : 8;
+            // Signature swimwear / fitted bodice with expressive sculpted bust + cinched waist!
             if (d === 'right') {
-              const ex = isBusty ? 6 : 4;
-              rect(33, by + 1, ex + 2, bustH, ch.bik1);
-              rect(34, by + 1, ex, 2, ch.bikHi);
-              rect(23, by + 3, 10, 2, ch.trim);
-              rect(22, by + 13, 14, 4, ch.bik1);
+              rect(29, by - 1, 6, 1, '#2d1a38');
+              rect(28, by + 3, 7, 1, ch.trim);
+              drawSculptedBust(by, 'right', ch.bik1, ch.bikHi, ch.bikShd, { bareTop: true });
+              rect(28, by + 6, 8, 1, '#2d1a38');
+              rect(27, by + 7, 10, 4, ch.bik1); rect(27, by + 10, 10, 1, ch.bikHi);
             } else if (d === 'up') {
-              rect(20, by + 3, 20, 2, ch.trim); rect(28, by + 3, 4, 3, ch.bik2); rect(21, by + 13, 18, 4, ch.bik1);
+              rect(28, by + 2, 8, 2, ch.trim); rect(31, by + 2, 2, 2, ch.bik2);
+              rect(27, by + 6, 10, 5, ch.bik1);
             } else {
-              const lx = 30 - bustW;
-              rect(lx, by + 1, bustW, bustH, ch.bik1);
-              rect(30, by + 1, bustW, bustH, ch.bik1);
-              rect(lx + 2, by + 1, bustW - 4, 2, ch.bikHi);
-              rect(32, by + 1, bustW - 4, 2, ch.bikHi);
-              rect(29, by + 1, 2, bustH - 2, SK_OCC);
-              rect(lx + 1, by + bustH, bustW * 2 - 2, 1, SK_OCC);
-              if (effectiveOutfit === 'bikini_cow') { rect(lx + 1, by + 3, 3, 2, '#1e1b24'); rect(34, by + 4, 3, 2, '#1e1b24'); }
-              if (effectiveOutfit === 'bikini_yor') { rect(15, by + 2, 5, 5, '#f8fafc'); rect(40, by + 2, 5, 5, '#f8fafc'); }
-              rect(21, by + 13, 18, 3, ch.bik1); rect(24, by + 16, 12, 2, ch.bik1);
+              rect(29, by - 1, 6, 1, '#2d1a38'); px(32, by - 1, ch.bik2);
+              drawSculptedBust(by, 'down', ch.bik1, ch.bikHi, ch.bikShd, { bareTop: true, cleavage: true });
+              if (effectiveOutfit === 'bikini_cow') { px(29, by + 3, '#1e1b24'); px(34, by + 3, '#1e1b24'); }
+              if (effectiveOutfit === 'bikini_floral_marin') { px(29, by + 3, '#facc15'); px(34, by + 3, '#facc15'); }
+              if (effectiveOutfit === 'bikini_yor') { rect(26, by + 1, 2, 2, '#f8fafc'); rect(36, by + 1, 2, 2, '#f8fafc'); }
+              // Cinched 6px waist accent + flared mini bottom
+              rect(29, by + 6, 6, 1, '#2d1a38'); px(32, by + 6, ch.bikHi);
+              rect(27, by + 7, 10, 2, ch.bik1);
+              rect(26, by + 9, 12, 2, ch.bik1);
+              rect(26, by + 10, 12, 1, ch.bikHi);
+              if (isBusty) { px(29, by, ch.trim); px(34, by, ch.trim); }
             }
           }
         };
 
-        const drawSkinHeadAcc = (hy, bob, d) => {
-          if (skin === 'strict_teacher' && d !== 'up') {
-            drawGlasses(hy + 11, d === 'right');
-          } else if (skin === 'bunny_vip') {
+        // ---- Floating Mini-Familiar beside Active Partner ----
+        const drawMiniFamiliar = (bob) => {
+          if (!showFamiliar) return;
+          const fx = 47;
+          const fy = 40 + (frame === 1 ? -1 : 1) + bob;
+          if (ch.id === 'kuroka' || ch.id === 'albedo') {
+            const bodyC = '#2c1e3a';
+            const wingC = '#422d57';
+            const eyeC = ch.id === 'kuroka' ? '#f472b6' : '#facc15';
+            tri(fx - 2, fy, fx + 2, fy, fx - 1, fy - 3, wingC);
+            tri(fx + 5, fy, fx + 9, fy, fx + 8, fy - 4, wingC);
+            roundRect(fx - 2, fy - 1, 6, 5, 1, bodyC);
+            roundRect(fx + 3, fy + 1, 4, 3, 1, bodyC);
+            px(fx - 2, fy - 2, bodyC); px(fx + 2, fy - 2, bodyC);
+            rect(fx + 7, fy - 2, 1, 4, bodyC); px(fx + 8, fy - 3, wingC);
+            px(fx, fy + 4, bodyC); px(fx + 2, fy + 4, bodyC); px(fx + 5, fy + 4, bodyC);
+            px(fx - 1, fy + 1, eyeC); px(fx + 1, fy + 1, eyeC);
+          } else if (ch.id === 'lucy') {
+            roundRect(fx - 1, fy - 2, 8, 7, 2, '#7a5c44');
+            ellipse(fx + 3, fy + 2.5, 2.5, 2, '#f2e4cc');
+            px(fx, fy - 3, '#5c4230'); px(fx + 5, fy - 3, '#5c4230');
+            rect(fx, fy, 2, 2, '#ffffff'); rect(fx + 4, fy, 2, 2, '#ffffff');
+            px(fx + 1, fy + 1, '#d97706'); px(fx + 4, fy + 1, '#d97706');
+            px(fx + 3, fy + 2, '#f59e0b');
+          } else if (ch.id === 'mika') {
+            ellipse(fx + 2, fy + 2, 3.5, 3, '#ffe8df');
+            rect(fx, fy - 3, 2, 3, '#ffd0bf'); rect(fx + 3, fy - 3, 2, 3, '#ffd0bf');
+            px(fx + 1, fy + 2, '#5c342e'); px(fx + 4, fy + 2, '#5c342e');
+            px(fx, fy + 3, '#ff8da1'); px(fx + 5, fy + 3, '#ff8da1');
+          } else {
+            ellipse(fx + 2, fy + 1, 3.5, 3, ch.h2);
+            ellipse(fx + 2, fy + 1, 2, 1.5, ch.hi);
+            px(fx + 1, fy + 1, OUT); px(fx + 4, fy + 1, OUT);
+            px(fx + 2, fy - 3, GOLD); px(fx + 6, fy - 1, ch.rim);
+          }
+        };
+
+        // ---- Back Accessories Helper (tails / wings / guitar) ----
+        const drawBackProps = (bob, sway, d) => {
+          if (ch.id === 'kuroka') {
+            const ty = 45 + bob;
             if (d === 'right') {
-              rect(24, Math.max(0, hy - 11), 5, 11, '#1e1b24'); rect(26, Math.max(1, hy - 9), 2, 8, '#fda4af');
+              rect(22, ty + 2, 6, 2, '#1f1b2e'); rect(19, ty - 1 + sway, 3, 4, '#2f2845');
+              rect(21, ty + 5, 6, 2, '#1f1b2e'); rect(18, ty + 3 - sway, 3, 3, '#2f2845');
             } else {
-              rect(17, Math.max(0, hy - 11), 5, 11, '#1e1b24'); rect(19, Math.max(1, hy - 9), 2, 8, '#fda4af');
-              rect(38, Math.max(0, hy - 11), 5, 11, '#1e1b24'); rect(39, Math.max(1, hy - 9), 2, 8, '#fda4af');
+              rect(36, ty + 2, 6, 2, '#1f1b2e'); rect(41, ty - 1 + sway, 3, 4, '#2f2845');
+              rect(36, ty + 5, 6, 2, '#1f1b2e'); rect(41, ty + 3 - sway, 3, 3, '#2f2845');
             }
-          } else if (skin === 'after_dark_lace' && d !== 'up') {
-            const rx = d === 'right' ? 22 : 39;
-            rect(rx, hy + 2, 5, 5, '#e11d48'); px(rx + 2, hy + 4, '#fda4af');
-          } else if (skin === 'micro_filming' && d !== 'up') {
-            const cx = d === 'right' ? 23 : 39;
-            rect(cx, hy + 3, 5, 2, '#fb7185');
+          } else if (ch.id === 'albedo') {
+            const ty = 42 + bob;
+            if (d === 'right') {
+              tri(22, ty + 1, 28, ty + 2, 21, ty - 3, '#2d1e3d');
+              rect(21, ty + 9, 6, 1, '#2d1e3d'); rect(19, ty + 7 + sway, 2, 3, '#2d1e3d');
+            } else {
+              tri(22, ty + 2, 28, ty + 3, 23, ty - 2, '#2d1e3d');
+              tri(36, ty + 3, 42, ty + 2, 41, ty - 2, '#2d1e3d');
+              rect(35, ty + 12, 4, 2, '#2d1e3d'); rect(38, ty + 9 + sway, 2, 4, '#2d1e3d');
+              tri(37, ty + 8 + sway, 41, ty + 8 + sway, 39, ty + 6 + sway, '#3d2a52');
+            }
+          } else if (ch.id === 'yui' && d !== 'down' && skin === 'default') {
+            const gx = d === 'up' ? 24 : 15, gy = 35 + bob;
+            rect(gx + 6, gy - 8, 2, 14, '#5c3a21');
+            ellipse(gx + 6, gy + 8, 4.5, 4.5, '#b45309');
+            ellipse(gx + 6, gy + 8, 3, 2.5, '#f59e0b');
           }
         };
 
         // ---- SPECIAL POSE 1: LYING BACK HORIZONTALLY ON FLOOR ----
         if (pKey === 'lying_back') {
           const kick = frame === 1 ? -2 : 0;
-          rect(6, 56, 48, 5, 'rgba(20, 10, 34, 0.36)');
-          rect(4, 38, 22, 18, ch.h2); rect(3, 40, 1, 14, OUT); rect(6, 41, 16, 4, ch.hi);
-          rect(10, 37, 17, 17, SK_BASE);
-          rect(9, 38, 1, 15, OUT); rect(27, 38, 1, 15, OUT); rect(10, 36, 17, 1, OUT); rect(10, 54, 17, 1, OUT);
-          rect(14, 41, 4, 2, OUT); rect(20, 41, 4, 2, OUT);
-          rect(13, 45, 4, 2, '#ff6b9d'); rect(21, 45, 4, 2, '#ff6b9d');
-          rect(17, 48, 3, 2, '#e11d48');
-          rect(27, 41, 16, 12, SK_BASE);
-          rect(27, 40, 16, 1, OUT); rect(27, 53, 16, 1, OUT);
-          const colMain = skin === 'latex_domina' ? '#14111a' : skin === 'after_dark_lace' ? '#701a45' : skin === 'micro_filming' ? '#be123c' : ch.bik1;
-          rect(29, 41, 7, 12, colMain); rect(30, 42, 3, 10, ch.bikHi);
-          rect(39, 42, 4, 10, colMain);
-          rect(43, 42 + kick, 11, 5, SK_BASE); rect(43, 41 + kick, 11, 1, OUT);
-          rect(43, 48 - kick, 11, 5, SK_SHD); rect(43, 53 - kick, 11, 1, OUT);
-          const url = c.toDataURL();
-          spriteCache.set(key, url);
-          return url;
+          const isBusty = ch.body === 'busty';
+          ellipse(17, 50, 9, 7, ch.h2);
+          ellipse(15, 48, 5, 4, ch.h1);
+          rect(12, 46, 5, 2, ch.hi);
+          ellipse(23, 49, 7, 6.5, SK_BASE);
+          rect(19, 47, 3, 1, OUT); rect(24, 47, 3, 1, OUT);
+          rect(19, 50, 2, 1, '#ff7aa8'); rect(25, 50, 2, 1, '#ff7aa8');
+          rect(22, 52, 2, 1, '#e14974');
+          roundRect(30, 46, 13, 7, 2, SK_BASE);
+          const colMain = skin === 'latex_domina' ? '#1a1524' : skin === 'after_dark_lace' ? '#7a1c4b' : skin === 'micro_filming' ? '#be123c' : ch.bik1;
+          // Expressive upward bust curve while lying back
+          ellipse(34, isBusty ? 45 : 46, 3.5, isBusty ? 3 : 2.3, colMain);
+          rect(33, isBusty ? 43 : 44, 2, 1, ch.bikHi);
+          rect(39, 46, 3, 7, colMain);
+          roundRect(43, 46 + kick, 9, 3, 1, SK_BASE);
+          roundRect(43, 50 - kick, 9, 3, 1, SK_SHD);
+          return finalizeSprite({ cx: 32, cy: 57, rx: 20, ry: 2.5 }, 44);
         }
 
-        // ---- SPECIAL POSE 2: SITTING SMUGLY ON TOP (face_sit) OR PERCHED ON CARD ----
+        // ---- SPECIAL POSE 2: SITTING ON TOP (face_sit) OR PERCHED ON CARD ----
         if (pKey === 'sitting_on_face' || pKey === 'perched_sit') {
           const isPerch = pKey === 'perched_sit';
           const bob = frame === 1 ? -1 : 0;
           const swing = frame === 0 ? -1 : frame === 2 ? 1 : 0;
-          // Back hair
-          for (let y = 11; y <= 46; y++) {
-            rect(10, y + bob, 40, 1, y < 22 ? ch.h1 : y < 34 ? ch.h2 : ch.h3);
-            px(9, y + bob, OUT); px(50, y + bob, OUT);
-          }
-          // Seated torso & outfit
-          const by = 33 + bob;
-          rect(21, by, 18, 15, SK_BASE);
-          rect(20, by + 1, 1, 13, OUT); rect(39, by + 1, 1, 13, OUT);
-          drawOutfitTorso(by, 'down', true);
-          // Dangling legs (gentle swing when perched on task card)
-          const legCol = (skin === 'latex_domina') ? '#14111a' : (skin === 'strict_teacher' ? '#1e293b' : SK_BASE);
-          const legShd = (skin === 'latex_domina') ? '#261f33' : (skin === 'strict_teacher' ? '#334155' : SK_SHD);
+          const hy = 16 + bob;
+          const by = 36 + bob;
+
+          drawSDBackHair(hy, (ch.id === 'yui' || ch.id === 'norn' || ch.id === 'mika') ? 40 + bob : 50 + bob, 'down', swing);
+
+          rect(30, by - 1, 4, 2, SK_SHD);
+          rect(28, by, 8, 10, SK_BASE);
+          rect(26, by + 2, 2, 5, SK_BASE); px(25, by + 6, SK_BASE);
+          rect(36, by + 2, 2, 5, SK_BASE); px(38, by + 6, SK_BASE);
+          drawSDOutfit(by, 'down', true);
+
+          const legCol = (skin === 'latex_domina') ? '#1a1524' : (skin === 'strict_teacher' ? '#1e293b' : (skin === 'after_dark_lace' ? '#3b152a' : '#2a2233'));
+          const shoeC = skin === 'default' ? ch.bik1 : '#be123c';
           if (isPerch) {
-            rect(20, by + 15, 7, 5, SK_BASE); rect(33, by + 15, 7, 5, SK_BASE);
-            rect(20 + swing, by + 19, 6, 10, legCol); rect(19 + swing, by + 19, 1, 10, OUT);
-            rect(34 - swing, by + 19, 6, 10, legShd); rect(40 - swing, by + 19, 1, 10, OUT);
+            rect(27, by + 10, 4, 3, SK_BASE);
+            rect(33, by + 10, 4, 3, SK_BASE);
+            rect(28 + swing, by + 12, 3, 8, legCol);
+            rect(33 - swing, by + 12, 3, 8, legCol);
+            rect(28 + swing, by + 19, 3, 2, shoeC);
+            rect(33 - swing, by + 19, 3, 2, shoeC);
           } else {
-            rect(18, by + 15, 11, 5, SK_BASE); rect(31, by + 15, 11, 5, SK_BASE);
-            rect(16, by + 19, 6, 7, legShd); rect(38, by + 19, 6, 7, legShd);
+            rect(26, by + 10, 5, 3, SK_BASE);
+            rect(33, by + 10, 5, 3, SK_BASE);
+            rect(24, by + 12, 3, 5, SK_SHD);
+            rect(37, by + 12, 3, 5, SK_SHD);
           }
-          // Head & face
-          const hy = 9 + bob;
-          rect(15, hy + 2, 30, 22, SK_BASE);
-          rect(14, hy + 4, 1, 18, OUT); rect(45, hy + 4, 1, 18, OUT); rect(17, hy + 24, 26, 1, OUT);
-          const ey = hy + 11;
-          [19, 35].forEach((ex) => {
-            rect(ex, ey, 6, isPerch && expr !== 'smug' ? 1 : 2, OUT);
-            rect(ex, ey + (isPerch ? 1 : 2), 6, isPerch ? 6 : 5, '#ffffff');
-            rect(ex + 1, ey + 2, 4, 4, ch.eye1);
-            rect(ex + 2, ey + 3, 2, 2, '#1a1024');
-            px(ex + 4, ey + 4, GOLD);
-          });
-          rect(17, ey + 7, 5, 2, ch.blushCol); rect(38, ey + 7, 5, 2, ch.blushCol);
-          if (isPerch && expr === 'happy') rect(28, ey + 8, 4, 3, '#e11d48');
-          else { rect(28, ey + 9, 4, 1, OUT); px(32, ey + 8, OUT); }
-          // Crown hair
-          rect(14, hy - 1, 32, 6, ch.h1); rect(16, hy - 2, 28, 2, ch.h1); rect(16, hy - 3, 28, 1, OUT);
-          rect(18, hy + 1, 9, 2, ch.hi); rect(32, hy + 1, 9, 2, ch.hi);
-          rect(13, hy + 6, 3, 18, ch.h2); rect(44, hy + 6, 3, 18, ch.h2);
-          if (ch.id === 'flare') { rect(12, 27 + bob, 4, 4, '#2fa5c9'); rect(44, 27 + bob, 4, 4, '#2fa5c9'); }
-          if (ch.id === 'lucy') { drawGlasses(ey, false); rect(40, hy + 2, 5, 2, '#fb7185'); }
-          drawSkinHeadAcc(hy, bob, 'down');
-          const url = c.toDataURL();
-          spriteCache.set(key, url);
-          return url;
+
+          drawSDHead(hy, 'down', { smugDefault: !isPerch });
+          drawSDFrontHair(hy, 'down', swing);
+          drawSDHeroAcc(hy, 'down');
+          drawSDSkinAcc(hy, 'down');
+          drawMiniFamiliar(bob);
+          return finalizeSprite(null, by);
         }
 
         // ---- SPECIAL POSE 3: DANGLING BY SCRUFF (DRAG & DROP) ----
         if (pKey === 'dangling') {
-          const kick = frame === 1 ? 2 : -2;
-          // Flowing hair
-          for (let y = 13; y <= 50; y++) {
-            rect(11, y, 38, 1, y < 24 ? ch.h1 : y < 38 ? ch.h2 : ch.h3);
-            px(10, y, OUT); px(49, y, OUT);
-          }
+          const kick = frame === 1 ? 1 : -1;
+          const hy = 15;
           const by = 35;
-          // Raised flailing arms
-          rect(14, by - 4 + kick, 4, 10, SK_BASE); rect(13, by - 4 + kick, 1, 10, OUT);
-          rect(42, by - 4 - kick, 4, 10, SK_BASE); rect(46, by - 4 - kick, 1, 10, OUT);
-          // Kicking legs
-          const legCol = skin === 'latex_domina' ? '#14111a' : skin === 'strict_teacher' ? '#1e293b' : SK_BASE;
-          rect(21 + kick, by + 15, 6, 11, legCol); rect(20 + kick, by + 15, 1, 11, OUT);
-          rect(33 - kick, by + 15, 6, 11, legCol); rect(39 - kick, by + 15, 1, 11, OUT);
-          // Torso
-          rect(21, by, 18, 16, SK_BASE);
-          rect(20, by + 1, 1, 14, OUT); rect(39, by + 1, 1, 14, OUT);
-          drawOutfitTorso(by, 'down', true);
-          // Flustered head
-          const hy = 11;
-          rect(15, hy + 2, 30, 22, SK_BASE);
-          rect(14, hy + 4, 1, 18, OUT); rect(45, hy + 4, 1, 18, OUT); rect(17, hy + 24, 26, 1, OUT);
-          const ey = hy + 11;
-          // Surprised/annoyed > < eyes
-          rect(19, ey + 1, 5, 1, OUT); rect(21, ey + 2, 4, 1, OUT); rect(19, ey + 3, 5, 1, OUT);
-          rect(36, ey + 1, 5, 1, OUT); rect(35, ey + 2, 4, 1, OUT); rect(36, ey + 3, 5, 1, OUT);
-          rect(17, ey + 7, 5, 2, '#ff6b9d'); rect(38, ey + 7, 5, 2, '#ff6b9d');
-          rect(28, ey + 8, 4, 3, '#e11d48');
-          rect(14, hy - 1, 32, 6, ch.h1); rect(16, hy - 2, 28, 2, ch.h1); rect(16, hy - 3, 28, 1, OUT);
-          rect(18, hy + 1, 9, 2, ch.hi); rect(32, hy + 1, 9, 2, ch.hi);
-          rect(13, hy + 6, 3, 18, ch.h2); rect(44, hy + 6, 3, 18, ch.h2);
-          if (ch.id === 'lucy') { drawGlasses(ey, false); rect(39, hy + 3, 5, 2, '#fb7185'); }
-          drawSkinHeadAcc(hy, 0, 'down');
-          const url = c.toDataURL();
-          spriteCache.set(key, url);
-          return url;
+
+          drawSDBackHair(hy, (ch.id === 'yui' || ch.id === 'norn' || ch.id === 'mika') ? 40 : 52, 'down', kick);
+
+          rect(25, by - 1 + kick, 3, 6, SK_BASE); px(24, by - 2 + kick, SK_BASE);
+          rect(36, by - 1 - kick, 3, 6, SK_BASE); px(39, by - 2 - kick, SK_BASE);
+          const legCol = skin === 'latex_domina' ? '#1a1524' : skin === 'strict_teacher' ? '#1e293b' : '#2a2233';
+          const shoeC = skin === 'default' ? ch.bik1 : '#be123c';
+          rect(28 + kick, by + 11, 3, 9, SK_BASE);
+          rect(33 - kick, by + 11, 3, 9, SK_BASE);
+          rect(28 + kick, by + 14, 3, 5, legCol); rect(28 + kick, by + 19, 3, 2, shoeC);
+          rect(33 - kick, by + 14, 3, 5, legCol); rect(33 - kick, by + 19, 3, 2, shoeC);
+          rect(30, by - 1, 4, 2, SK_SHD);
+          rect(28, by, 8, 11, SK_BASE);
+          drawSDOutfit(by, 'down', true);
+
+          drawSDHead(hy, 'down', { eyeMode: 'dangling' });
+          drawSDFrontHair(hy, 'down', kick);
+          drawSDHeroAcc(hy, 'down');
+          drawSDSkinAcc(hy, 'down');
+          return finalizeSprite(null, by);
         }
 
-        // ---- STANDARD 4-VIEW SPRITE ----
+        // ---- STANDARD 4-VIEW SLIM SD CHIBI SPRITE ----
         const bob = frame === 1 ? -1 : 0;
         const sway = frame === 0 ? -1 : frame === 2 ? 1 : 0;
-        const hairCol = (y) => (y < 24 ? ch.h1 : y < 38 ? ch.h2 : ch.h3);
+        const hy = 20 + bob;
+        const by = 40 + bob;
 
-        rect(18, 62, 24, 3, 'rgba(20, 10, 34, 0.34)');
-        rect(22, 61, 16, 4, 'rgba(20, 10, 34, 0.22)');
-
-        if (ch.id === 'kuroka') {
-          const ty = 43 + bob;
-          if (dir === 'right') {
-            rect(13, ty + 2, 9, 2, OUT); rect(10, ty - 2 + sway, 3, 5, OUT); rect(8, ty - 7 + sway, 2, 6, ch.h2);
-            rect(12, ty + 5, 9, 2, ch.h1); rect(9, ty + 2 - sway, 3, 4, OUT); rect(7, ty - 2 - sway, 2, 5, ch.h2);
-          } else {
-            rect(38, ty + 2, 8, 2, OUT); rect(45, ty - 2 + sway, 3, 5, OUT); rect(47, ty - 7 + sway, 2, 6, ch.h2);
-            rect(37, ty + 5, 9, 2, ch.h1); rect(45, ty + 2 - sway, 3, 4, OUT); rect(47, ty - 2 - sway, 2, 5, ch.h2);
-          }
-        } else if (ch.id === 'albedo') {
-          const ty = 47 + bob;
-          if (dir === 'right') {
-            rect(13, ty + 2, 9, 1, '#e2e8f0'); rect(11, ty - 1 + sway, 2, 3, '#cbd5e1'); rect(9, ty - 4 + sway, 4, 4, '#1b1726');
-          } else {
-            rect(36, ty + 2, 8, 1, '#e2e8f0'); rect(43, ty - 1 + sway, 2, 3, '#cbd5e1'); rect(43, ty - 4 + sway, 4, 4, '#1b1726');
-          }
-        } else if (ch.id === 'yui' && dir !== 'down' && skin === 'default') {
-          const gx = dir === 'up' ? 21 : 7, gy = 31 + bob;
-          rect(gx + 10, gy - 12, 3, 18, '#5c3a21'); rect(gx + 3, gy + 5, 13, 11, '#b45309'); rect(gx + 5, gy + 7, 9, 7, '#f59e0b');
+        // When NOT walking up, back props & back hair go BEHIND torso/legs
+        if (dir !== 'up') {
+          drawBackProps(bob, sway, dir);
+          const hEnd = (ch.id === 'yui' || ch.id === 'norn' || ch.id === 'mika') ? (42 + bob) : (57 + bob);
+          drawSDBackHair(hy, hEnd, dir, sway);
         }
 
-        const hEnd = (ch.id === 'yui' || ch.id === 'norn' || ch.id === 'mika') ? 38 : 55;
-        if (dir === 'right') {
-          for (let y = 14; y <= hEnd; y++) {
-            const drift = Math.floor((y - 14) / 7) + (y > 32 ? sway : 0);
-            const sx = Math.max(3, 11 - drift);
-            const sw = 18;
-            rect(sx, y + bob, sw, 1, hairCol(y));
-            px(sx - 1, y + bob, OUT); px(sx + sw, y + bob, OUT);
-            px(sx, y + bob, ch.hShd); px(sx + sw - 1, y + bob, ch.rim);
-          }
-        } else {
-          for (let y = 15; y <= hEnd; y++) {
-            const sx = 10 + (y > 38 ? sway : 0);
-            const sw = 40;
-            rect(sx, y + bob, sw, 1, hairCol(y));
-            px(sx - 1, y + bob, OUT); px(sx + sw, y + bob, OUT);
-            px(sx, y + bob, ch.hShd); px(sx + sw - 1, y + bob, ch.rim);
-          }
-          if (ch.id === 'kuroka') { rect(4, 17 + bob, 4, 17, ch.h1); rect(48, 17 + bob, 4, 17, ch.h1); }
-        }
-
-        // Body & Legs (with boots/stockings for domina/teacher/lace skins)
+        // Slender Petite Body, Delicate Arms & Slim 3px Legs
         const legL = frame === 0 ? -1 : frame === 2 ? 1 : 0;
         const legR = -legL;
-        const by = 37 + bob;
-        const bootCol = skin === 'latex_domina' ? '#14111a' : skin === 'strict_teacher' ? '#1e293b' : skin === 'after_dark_lace' ? '#3b152a' : null;
+        const sockCol = skin === 'latex_domina' ? '#181224' : skin === 'strict_teacher' ? '#1e293b' : skin === 'after_dark_lace' ? '#3b152a' : '#2a2233';
+        const shoeCol = skin === 'default' ? ch.bik1 : '#be123c';
 
         if (dir === 'right') {
-          rect(25 + legL, by + 15, 5, 9, bootCol || SK_SHD);
-          rect(29 + legR, by + 15, 5, 9, bootCol || SK_BASE);
-          rect(23, by, 13, 16, SK_BASE);
-          rect(22, by + 1, 1, 14, OUT); rect(36, by + 1, 1, 14, OUT);
+          rect(29 + legL, by + 11, 3, 7, SK_SHD);
+          rect(32 + legR, by + 11, 3, 7, SK_BASE);
+          rect(29 + legL, by + 13, 3, 4, sockCol); rect(29 + legL, by + 17, 3, 2, shoeCol);
+          rect(32 + legR, by + 13, 3, 4, sockCol); rect(32 + legR, by + 17, 3, 2, shoeCol);
+          rect(30, by - 1, 4, 2, SK_SHD);
+          rect(28, by, 8, 11, SK_BASE);
+          drawSDOutfit(by, dir, false);
+          rect(31 + legR, by + 2, 2, 6, SK_BASE); px(32 + legR, by + 8, SK_SHD);
         } else {
-          rect(22, by + 15 + legL, 6, 9, SK_BASE); rect(21, by + 15 + legL, 1, 9, OUT);
-          rect(32, by + 15 + legR, 6, 9, SK_BASE); rect(38, by + 15 + legR, 1, 9, OUT);
-          if (bootCol) {
-            rect(22, by + 18 + legL, 6, 6, bootCol);
-            rect(32, by + 18 + legR, 6, 6, bootCol);
-            if (skin === 'latex_domina') { rect(22, by + 18 + legL, 6, 1, '#e11d48'); rect(32, by + 18 + legR, 6, 1, '#e11d48'); }
+          rect(28, by + 11 + legL, 3, 7, SK_BASE);
+          rect(33, by + 11 + legR, 3, 7, SK_BASE);
+          rect(28, by + 13 + legL, 3, 4, sockCol); rect(28, by + 17 + legL, 3, 2, shoeCol);
+          rect(33, by + 13 + legR, 3, 4, sockCol); rect(33, by + 17 + legR, 3, 2, shoeCol);
+          if (skin === 'latex_domina') {
+            rect(28, by + 13 + legL, 3, 1, '#e11d48');
+            rect(33, by + 13 + legR, 3, 1, '#e11d48');
+          } else if (skin === 'default' && ch.outfit === 'yui_blazer') {
+            rect(28, by + 14 + legL, 3, 3, '#f8fafc'); rect(28, by + 17 + legL, 3, 2, '#5c2d16');
+            rect(33, by + 14 + legR, 3, 3, '#f8fafc'); rect(33, by + 17 + legR, 3, 2, '#5c2d16');
           }
-          rect(21, by, 18, 16, SK_BASE);
-          rect(20, by + 1, 1, 14, OUT); rect(39, by + 1, 1, 14, OUT);
-          rect(17, by + 2 + legR, 3, 10, SK_BASE); rect(16, by + 2 + legR, 1, 10, OUT);
-          rect(40, by + 2 + legL, 3, 10, SK_BASE); rect(43, by + 2 + legL, 1, 10, OUT);
+          rect(30, by - 1, 4, 2, SK_SHD);
+          rect(28, by, 8, 11, SK_BASE);
+          rect(26, by + 2, 2, 3, SK_BASE); rect(24, by + 4 + (legR > 0 ? 1 : 0), 2, 2, SK_BASE); px(23, by + 5 + (legR > 0 ? 1 : 0), SK_BASE);
+          rect(36, by + 2, 2, 3, SK_BASE); rect(38, by + 4 + (legL > 0 ? 1 : 0), 2, 2, SK_BASE); px(40, by + 5 + (legL > 0 ? 1 : 0), SK_BASE);
+          drawSDOutfit(by, dir, false);
         }
 
-        drawOutfitTorso(by, dir, false);
-
-        // Head & Face
-        const hy = 13 + bob;
-        if (dir === 'right') {
-          rect(16, hy + 2, 28, 22, SK_BASE);
-          rect(15, hy + 4, 1, 18, OUT); rect(44, hy + 5, 1, 16, OUT); rect(18, hy + 24, 24, 1, OUT);
-        } else {
-          rect(15, hy + 2, 30, 22, SK_BASE);
-          rect(14, hy + 4, 1, 18, OUT); rect(45, hy + 4, 1, 18, OUT); rect(17, hy + 24, 26, 1, OUT);
-        }
-
-        if (dir !== 'up') {
-          const drawEye = (ex, ey, closed) => {
-            if (closed) { rect(ex, ey + 3, 6, 1, OUT); return; }
-            rect(ex, ey, 6, 1, OUT);
-            rect(ex, ey + 1, 6, 6, '#ffffff');
-            rect(ex + 1, ey + 1, 4, 5, ch.eye1);
-            rect(ex + 1, ey + 4, 4, 2, ch.eye2);
-            rect(ex + 2, ey + 2, 2, 2, '#1a1024');
-            px(ex + 1, ey + 1, '#ffffff'); px(ex + 4, ey + 4, GOLD);
-            if (expr === 'smug' || expr === 'annoyed' || ch.id === 'flare' || skin === 'latex_domina') rect(ex, ey + 1, 6, 1, OUT);
-          };
-          const ey = hy + 11;
-          const eyesClosed = expr === 'kiss';
-          if (dir === 'right') {
-            drawEye(36, ey, eyesClosed || (expr === 'happy' && (ch.id === 'marin' || ch.id === 'kuroka')));
-            rect(36, ey - 3, 6, 1, ch.hShd);
-            rect(34, ey + 7, 5, 2, (expr === 'blush' || expr === 'kiss') ? '#ff6b9d' : ch.blushCol);
-            rect(40, ey + 9, 3, expr === 'happy' ? 2 : 1, expr === 'happy' ? '#e11d48' : OUT);
-          } else {
-            drawEye(19, ey, eyesClosed);
-            drawEye(35, ey, eyesClosed || ((expr === 'happy' || expr === 'smug') && (ch.id === 'marin' || ch.id === 'kuroka')));
-            rect(19, ey - 3, 6, 1, ch.hShd); rect(35, ey - 3, 6, 1, ch.hShd);
-            rect(17, ey + 7, 5, 2, (expr === 'blush' || expr === 'kiss') ? '#ff6b9d' : ch.blushCol);
-            rect(38, ey + 7, 5, 2, (expr === 'blush' || expr === 'kiss') ? '#ff6b9d' : ch.blushCol);
-            if (expr === 'happy') rect(28, ey + 8, 4, 3, '#e11d48');
-            else if (expr === 'annoyed') rect(28, ey + 9, 4, 1, '#e11d48');
-            else rect(29, ey + 9, 3, 1, OUT);
-          }
-        }
-
-        // Crown & Front Hair
+        // Head & Hair Layering
         if (dir === 'up') {
-          rect(14, hy - 1, 32, 24, ch.h1); rect(15, hy + 1, 30, 3, ch.hi);
+          // Seen from behind: hair curtain flows cleanly OVER back/shoulders, then tails/wings/guitar/horns on top!
+          drawUpViewHairCurtain(hy, bob, sway);
+          drawBackProps(bob, sway, 'up');
+          drawSDHeroAcc(hy, 'up');
+          drawSDSkinAcc(hy, 'up');
         } else {
-          rect(14, hy - 1, 32, 6, ch.h1); rect(16, hy - 2, 28, 2, ch.h1); rect(16, hy - 3, 28, 1, OUT);
-          rect(18, hy + 1, 9, 2, ch.hi); rect(32, hy + 1, 9, 2, ch.hi);
-          if (ch.hasBangs) {
-            if (dir === 'right') {
-              rect(29, hy + 5, 15, 4, ch.h1); rect(33, hy + 9, 11, 2, ch.h1);
-              rect(14, hy + 5, 14, 15, ch.h2);
-            } else {
-              rect(15, hy + 5, 30, 5, ch.h1);
-              px(21, hy + 9, SK_BASE); px(29, hy + 9, SK_BASE); px(38, hy + 9, SK_BASE);
-              rect(13, hy + 9, 4, 15, ch.h2); rect(43, hy + 9, 4, 15, ch.h2);
-            }
-          } else if (dir === 'right') {
-            rect(14, hy + 4, 24, 1, ch.hShd);
-            rect(14, hy + 5, 13, 15, ch.h2);
-            rect(25, hy + 6, 3, 17, ch.h2);
-          } else {
-            rect(15, hy + 4, 30, 1, ch.hShd);
-            rect(13, hy + 6, 3, 18, ch.h2); rect(44, hy + 6, 3, 18, ch.h2);
-          }
+          drawSDHead(hy, dir, null);
+          drawSDFrontHair(hy, dir, sway);
+          drawSDHeroAcc(hy, dir);
+          drawSDSkinAcc(hy, dir);
         }
+        drawMiniFamiliar(bob);
 
-        // Signature Accessories
-        if (ch.id === 'yui') {
-          const pxX = dir === 'right' ? 25 : 17;
-          rect(pxX, hy + 5, 5, 1, '#facc15'); rect(pxX, hy + 7, 5, 1, '#facc15');
-        } else if (ch.id === 'kuroka') {
-          if (dir === 'right') {
-            rect(19, 3 + bob, 9, 9, '#1b1b2b'); rect(22, 5 + bob, 4, 5, '#eec1a3');
-            rect(41, hy + 6, 2, 2, GOLD);
-          } else {
-            rect(11, 4 + bob, 8, 8, '#1b1b2b'); rect(41, 4 + bob, 8, 8, '#1b1b2b');
-            if (dir === 'down') rect(29, hy + 5, 2, 2, GOLD);
-          }
-        } else if (ch.id === 'albedo') {
-          if (dir === 'right') rect(16, 4 + bob, 11, 9, '#f2e5be');
-          else { rect(7, 5 + bob, 9, 9, '#f2e5be'); rect(44, 5 + bob, 9, 9, '#f2e5be'); }
-        } else if (ch.id === 'yor') {
-          rect(5, 8 + bob, 50, 3, '#e0be78'); rect(16, 4 + bob, 28, 5, '#e0be78');
-        } else if (ch.id === 'flare') {
-          if (dir === 'right') { rect(24, 31 + bob, 4, 4, '#2fa5c9'); px(25, 32 + bob, '#0f172a'); }
-          else { rect(12, 31 + bob, 4, 4, '#2fa5c9'); rect(44, 31 + bob, 4, 4, '#2fa5c9'); }
-        } else if (ch.id === 'lucy' && dir !== 'up') {
-          drawGlasses(hy + 11, dir === 'right');
-          if (dir === 'right') rect(23, hy + 4, 5, 2, '#fb7185');
-          else rect(39, hy + 3, 5, 2, '#fb7185');
-        }
-
-        drawSkinHeadAcc(hy, bob, dir);
-
-        const url = c.toDataURL();
-        spriteCache.set(key, url);
-        return url;
+        return finalizeSprite({ cx: 32, cy: 59, rx: 11, ry: 2 }, by);
       }
 
       const WALK_SEQ = [0, 1, 2, 1];
@@ -10655,18 +11365,23 @@
 
       function getChibiBoxSize(u) {
         const sc = clampNum(state.chibiScale, 60, 170, 100) / 100;
-        const partnerMul = (u && u.ch && state.chibiPartner === u.ch.id) ? 1.12 : 1.0;
+        const partnerMul = (u && u.ch && state.chibiPartner === u.ch.id) ? 1.14 : 1.0;
+        const sz = Math.round(96 * sc * partnerMul);
         return {
-          cw: Math.round(92 * sc * partnerMul),
-          chH: Math.round(102 * sc * partnerMul),
+          cw: sz,
+          chH: sz,
           sc: sc * partnerMul
         };
       }
 
+      const chibiCursor = { x: -999, y: -999, ts: 0 };
+
       function updateChibiVisual(u) {
         const renderDir = u.dir === 'left' ? 'right' : u.dir;
         const frame = WALK_SEQ[u.walkStep % WALK_SEQ.length];
-        u.img.src = renderChibiSprite(u.ch, renderDir, frame, u.expr, u.pose);
+        const isPartnerHere = state.chibiPartner === u.ch.id;
+        const activeGaze = (u.blinkLeft > 0) ? 'b' : (u.gaze || 'c');
+        u.img.src = renderChibiSprite(u.ch, renderDir, frame, u.expr, u.pose, null, isPartnerHere, activeGaze);
         u.img.classList.toggle('flip-x', u.pose === 'stand' && u.dir === 'left');
         const { cw, chH } = getChibiBoxSize(u);
         u.img.style.width = cw + 'px';
@@ -11008,7 +11723,9 @@
           idleT: 0, expr: 'normal', exprT: 0, pose: 'stand', sayTimer: null, mode: 'roam',
           targetX: 0, targetY: 0, faceDir: 'right',
           throwT: 0, perchEl: null, perchRelX: 0.5, perchTalkT: 10 + Math.random() * 10,
-          bonusReward: 0, bonusReply: '', bonusPool: null
+          bonusReward: 0, bonusReply: '', bonusPool: null,
+          blinkT: 1.6 + Math.random() * 3.4, blinkLeft: 0,
+          gaze: 'c', gazeT: 1.2 + Math.random() * 2.4
         };
         updateChibiVisual(u);
         chibis.push(u);
@@ -11398,6 +12115,11 @@
         }, { passive: true });
 
         document.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'touch') {
+            chibiCursor.x = e.clientX;
+            chibiCursor.y = e.clientY;
+            chibiCursor.ts = performance.now();
+          }
           if (e.pointerType === 'touch' || chibiDrag.touchId !== null) return;
           if (!chibiDrag.candidate && !chibiDrag.unit) return;
           if (chibiDrag.pointerId !== null && e.pointerId !== chibiDrag.pointerId) return;
@@ -11593,17 +12315,61 @@
           const maxX = Math.max(20, vw - cw - 6);
           const maxY = Math.max(20, vh - chH - 6);
 
+          let needVis = false;
           if (u.exprT > 0) {
             u.exprT -= dt;
-            if (u.exprT <= 0) { u.expr = 'normal'; updateChibiVisual(u); }
+            if (u.exprT <= 0) { u.expr = 'normal'; needVis = true; }
           }
+
+          // Natural blinking & glancing eye liveliness (works in roam, idle & perched)
+          if (u.pose === 'stand' || u.pose === 'perched_sit' || u.pose === 'sitting_on_face') {
+            if (u.blinkLeft > 0) {
+              u.blinkLeft -= dt;
+              if (u.blinkLeft <= 0) { u.blinkLeft = 0; needVis = true; }
+            } else {
+              u.blinkT = (u.blinkT == null ? 2.5 : u.blinkT) - dt;
+              if (u.blinkT <= 0) {
+                u.blinkLeft = 0.13;
+                // 20% chance of a cute quick double-blink!
+                u.blinkT = Math.random() < 0.2 ? 0.26 : (2.2 + Math.random() * 3.8);
+                needVis = true;
+              }
+            }
+            u.gazeT = (u.gazeT == null ? 1.8 : u.gazeT) - dt;
+            if (u.gazeT <= 0) {
+              u.gazeT = 1.1 + Math.random() * 2.4;
+              let nextGaze = 'c';
+              // Glance toward nearby desktop mouse cursor if active within 230px
+              const cursorFresh = (ts - chibiCursor.ts) < 3500;
+              if (cursorFresh && (u.dir === 'down' || u.pose === 'perched_sit')) {
+                const dx = chibiCursor.x - (u.x + cw / 2);
+                const dy = chibiCursor.y - (u.y + chH * 0.42);
+                const dist = Math.hypot(dx, dy);
+                if (dist < 230) {
+                  if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 22) nextGaze = dx < 0 ? 'l' : 'r';
+                  else if (dy < -24) nextGaze = 'u';
+                  else if (dy > 30) nextGaze = 'd';
+                  else nextGaze = 'c';
+                } else {
+                  const pool = ['c', 'c', 'l', 'r', 'u', 'd'];
+                  nextGaze = pool[Math.floor(Math.random() * pool.length)];
+                }
+              } else {
+                const pool = ['c', 'c', 'c', 'l', 'r', 'u', 'd'];
+                nextGaze = pool[Math.floor(Math.random() * pool.length)];
+              }
+              if (u.gaze !== nextGaze) { u.gaze = nextGaze; needVis = true; }
+            }
+          }
+
           u.animT += dt * sp;
           const animInterval = u.mode === 'dragged' ? 0.11 : (u.mode === 'perched' ? 0.34 : 0.18);
           if (u.animT >= animInterval) {
             u.animT = 0;
             u.walkStep = (u.walkStep + 1) % WALK_SEQ.length;
-            updateChibiVisual(u);
+            needVis = true;
           }
+          if (needVis) updateChibiVisual(u);
 
           if (u.ch.id === 'lucy' && (u.mode === 'roam' || u.mode === 'perched')) {
             u.lucyPartT = (u.lucyPartT || 0) + dt;
@@ -11741,7 +12507,7 @@
         box.innerHTML = `
           <div class="chibi-insp-top">
             <div class="chibi-insp-preview">
-              <img src="${renderChibiSprite(hero, 'down', 0, 'smug', 'stand')}" alt="${hero.name}" />
+              <img src="${renderChibiSprite(hero, 'down', 0, 'smug', 'stand', null, true)}" alt="${hero.name}" />
             </div>
             <div style="flex:1;min-width:0;">
               <div style="font-family:var(--font-mono);font-size:13.5px;font-weight:800;color:#f2eee4;">
@@ -12070,6 +12836,30 @@
           if (e.target.closest('#btn-cue-stop')) { stopCueClockOnly(); if ($('cue-timer')) $('cue-timer').textContent = task.partNum === 1 ? '00:30' : '01:00'; return; }
           if (e.target.closest('#btn-sp-rec')) { toggleSpeakingLabRecording(task); return; }
           if (e.target.closest('#btn-sp-analyze')) { updateSpeakingLabUI(task); showToast('✓ Речь проанализирована'); return; }
+          if (e.target.closest('#btn-sp-ai-copy')) {
+            const ta = $('sp-transcript');
+            const txt = (ta ? ta.value : getSpLabTranscript()).trim();
+            if (!txt || txt.split(/\s+/).filter(Boolean).length < 8) {
+              showToast('Сначала запиши или введи ответ (минимум 8–10 слов)!');
+              return;
+            }
+            const wc = txt.split(/\s+/).filter(Boolean).length;
+            const dur = spLab.durationSec || 0;
+            const wpm = dur >= 3 ? Math.round((wc / dur) * 60) : 0;
+            const fillers = (txt.match(SP_FILLER_RE) || []).length;
+            const pr = buildAiSpeakingPrompt({
+              partLabel: task.qtype || 'Speaking',
+              promptText: task.prompt,
+              bullets: Array.isArray(task.bullets) ? task.bullets : [],
+              transcriptText: txt,
+              durationSec: dur,
+              wpm,
+              fillersCount: fillers,
+              keyExpr: task.keyExpr || ''
+            });
+            copyAiExaminerPrompt(pr, '🤖 Speaking Lab — промпт для AI-экзаменатора');
+            return;
+          }
           if (e.target.closest('#btn-sp-clear')) {
             stopSpeakingLab(true);
             if ($('sp-transcript')) $('sp-transcript').value = '';
@@ -12513,6 +13303,15 @@
             const m = $('voice-modal');
             if (m) m.classList.add('open');
           }
+        });
+
+        // AI Examiner Fallback Modal Manual Copy Button
+        on('btn-ai-prompt-manual-copy', 'click', () => {
+          const ta = $('ai-prompt-textarea');
+          if (!ta || !ta.value) return;
+          try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+          const ok = fallbackExecCopy(ta.value);
+          showToast(ok ? '✓ Промпт скопирован!' : 'Нажми Ctrl+C / «Копировать» в меню браузера');
         });
 
         // Voice Studio Modal Controls
@@ -13684,9 +14483,12 @@
           }
 
           if (sW) {
-            const renderWReport = (lbl, an, model) => `
+            const renderWReport = (lbl, an, model, taskKey) => `
               <div class="exam-review-row ${an.wc >= an.minWords ? 'is-good' : 'is-bad'}">
-                <div style="font-family:var(--font-mono);font-weight:800;margin-bottom:4px;">${lbl} — Ориентир Band ${an.band.toFixed(1)}</div>
+                <div class="btn-row" style="justify-content:space-between;margin-bottom:4px;">
+                  <div style="font-family:var(--font-mono);font-weight:800;">${lbl} — Ориентир Band ${an.band.toFixed(1)}</div>
+                  <button type="button" class="btn btn-xs btn-yuri" data-fe-ai-writing="${taskKey}">🤖 Проверить у AI-экзаменатора</button>
+                </div>
                 <div style="font-size:12.5px;margin-bottom:4px;">
                   Слов: <strong>${an.wc} / ${an.minWords}+</strong> · Абзацев: <strong>${an.paras}</strong> · Уникальных слов: <strong>${an.uniqueWords}</strong> · Связок C1: <strong>${an.usedLinkers.length ? an.usedLinkers.join(', ') : 'нет'}</strong>
                 </div>
@@ -13696,8 +14498,8 @@
             sectionsReview += `
               <div class="glass-card guide-section">
                 <h3>φ(．．) Writing Assessment — Ориентир Band ${sW.band.toFixed(1)}</h3>
-                ${renderWReport('Task 1 (вес 33%)', sW.t1, ex.writing.task1.modelAnswer)}
-                ${renderWReport('Task 2 (вес 67%)', sW.t2, ex.writing.task2.modelAnswer)}
+                ${renderWReport('Task 1 (вес 33%)', sW.t1, ex.writing.task1.modelAnswer, 't1')}
+                ${renderWReport('Task 2 (вес 67%)', sW.t2, ex.writing.task2.modelAnswer, 't2')}
               </div>`;
           }
 
@@ -13861,7 +14663,10 @@
             </div>
             <div class="prec-box"><strong>${tObj.title}</strong><br/>${tObj.prompt}</div>
             ${isT1 && tObj.visualHtml ? tObj.visualHtml : ''}
-            <textarea id="fe-writing-area" class="exam-textarea" placeholder="Пиши академический ответ на английском языке здесь... (разделяй абзацы пустой строкой)">${escapeHtml(draft)}</textarea>`;
+            <textarea id="fe-writing-area" class="exam-textarea" placeholder="Пиши академический ответ на английском языке здесь... (разделяй абзацы пустой строкой)">${escapeHtml(draft)}</textarea>
+            <div class="btn-row" style="margin-top:8px;">
+              <button type="button" class="btn btn-xs btn-yuri" data-fe-ai-writing="${isT1 ? 't1' : 't2'}">🤖 Скопировать ${isT1 ? 'Task 1' : 'Task 2'} для AI-экзаменатора</button>
+            </div>`;
         }
 
         // --- SPEAKING RUNNER (PARTS 1-3 + VOICE RECORDER + RUBRIC) ---
@@ -14018,6 +14823,27 @@
             return;
           }
           if (e.target.closest('#btn-fe-stop-audio')) { stopSpeech(); return; }
+          // Copy Writing Task 1 / Task 2 for AI Examiner
+          const feAiBtn = e.target.closest('[data-fe-ai-writing]');
+          if (feAiBtn) {
+            const key = feAiBtn.getAttribute('data-fe-ai-writing') === 't1' ? 't1' : 't2';
+            const ex = getFullExamObj();
+            const tObj = key === 't1' ? ex.writing.task1 : ex.writing.task2;
+            const txt = (fullExam.answers && fullExam.answers.writing && fullExam.answers.writing[key]) || '';
+            if (countWords(txt) < 15) {
+              showToast('Сначала напиши хотя бы 15–20 слов в этом задании!');
+              return;
+            }
+            const pr = buildAiWritingPrompt({
+              taskType: key === 't1' ? 'task1' : 'task2',
+              promptText: tObj.prompt,
+              visualHtml: key === 't1' ? (tObj.visualHtml || '') : '',
+              essayText: txt,
+              minWords: key === 't1' ? 150 : 250
+            });
+            copyAiExaminerPrompt(pr, '🤖 Full Exam Writing — промпт для AI-экзаменатора');
+            return;
+          }
           // Reading highlighter
           if (e.target.closest('#btn-fe-hl')) { highlightSelectionInPassage(); return; }
           if (e.target.closest('#btn-fe-hl-clear')) {
@@ -15150,6 +15976,7 @@
                   <div style="font-size:12px;color:var(--muted);">Слов: ${item.wc} · Ориентир: <strong style="color:#a7f3d0;">Band ${item.band}</strong></div>
                 </div>
                 <div class="btn-row" style="gap:5px;">
+                  <button type="button" class="btn btn-xs" data-ws-ai-arch="${idx}" title="Скопировать это эссе для проверки AI-экзаменатору">🤖 AI</button>
                   <button type="button" class="btn btn-xs" data-ws-load-arch="${idx}">Открыть</button>
                   <button type="button" class="btn btn-xs btn-bad" data-ws-del-arch="${idx}">✕</button>
                 </div>
@@ -15191,6 +16018,7 @@
 
             <div class="btn-row" style="margin-top:10px;">
               <button type="button" class="btn btn-primary btn-sm" id="btn-ws-analyze">🔍 Проверить эссе (глубокий разбор)</button>
+              <button type="button" class="btn btn-yuri btn-sm" id="btn-ws-ai-copy">🤖 Скопировать для AI-экзаменатора</button>
               <button type="button" class="btn btn-good btn-sm" id="btn-ws-save-arch">💾 Сохранить в архив (+25 XP)</button>
               ${pObj.modelAnswer ? `<button type="button" class="btn btn-sm" id="btn-ws-toggle-model">${writingStudio.showModel ? '🙈 Скрыть образец Band 8.5' : '👁 Образец Band 8.5'}</button>` : ''}
               <button type="button" class="btn btn-xs" id="btn-ws-clear" style="margin-left:auto;">✕ Очистить</button>
@@ -15288,6 +16116,23 @@
             triggerChibiEvent(writingStudio.lastReport.band >= 7.0 ? 'correct' : 'wrong');
             return;
           }
+          if (e.target.closest('#btn-ws-ai-copy')) {
+            const pObj = getActiveStudioPrompt();
+            const txt = (state.writingStudioDraft && state.writingStudioDraft.text) || '';
+            if (countWords(txt) < 15) {
+              showToast('Напиши хотя бы 15–20 слов перед отправкой AI-экзаменатору!');
+              return;
+            }
+            const pr = buildAiWritingPrompt({
+              taskType: pObj.taskType,
+              promptText: pObj.prompt,
+              visualHtml: pObj.visualHtml || '',
+              essayText: txt,
+              minWords: pObj.minWords
+            });
+            copyAiExaminerPrompt(pr, '🤖 Writing Studio — промпт для AI-экзаменатора');
+            return;
+          }
           if (e.target.closest('#btn-ws-save-arch')) {
             const pObj = getActiveStudioPrompt();
             const txt = (state.writingStudioDraft && state.writingStudioDraft.text) || '';
@@ -15339,6 +16184,22 @@
             saveState();
             renderWritingStudio();
             showToast('Черновик очищен');
+            return;
+          }
+          const aiArchBtn = e.target.closest('[data-ws-ai-arch]');
+          if (aiArchBtn) {
+            const item = state.writingArchive[Number(aiArchBtn.getAttribute('data-ws-ai-arch'))];
+            if (item && item.text) {
+              const pObj = WRITING_STUDIO_PROMPTS.find((p) => p.id === item.promptId);
+              const pr = buildAiWritingPrompt({
+                taskType: item.taskType || (pObj ? pObj.taskType : 'task2'),
+                promptText: pObj ? pObj.prompt : (item.title || 'IELTS Academic Writing'),
+                visualHtml: pObj ? (pObj.visualHtml || '') : '',
+                essayText: item.text,
+                minWords: item.taskType === 'task1' ? 150 : 250
+              });
+              copyAiExaminerPrompt(pr, '🤖 Архив Writing — промпт для AI-экзаменатора');
+            }
             return;
           }
           const loadIdx = e.target.closest('[data-ws-load-arch]');
@@ -15773,6 +16634,7 @@
                 <button type="button" class="btn btn-primary btn-sm" id="btn-dl-seq">▶ Старт 60s → 120s</button>
                 <button type="button" class="btn btn-sm ${drillLab.recording ? 'btn-bad' : ''}" id="btn-dl-mic">${drillLab.recording ? '<span class="rec-dot"></span>Стоп запись' : '🎙 Записать монолог'}</button>
                 <button type="button" class="btn btn-sm" id="btn-dl-reset">↺ Сброс</button>
+                <button type="button" class="btn btn-yuri btn-sm" id="btn-dl-ai-copy">🤖 AI-экзаменатор</button>
                 <button type="button" class="btn btn-good btn-sm" id="btn-dl-mark-done" ${drillLab.p2ScoredIds[cue.id] ? 'disabled' : ''}>${drillLab.p2ScoredIds[cue.id] ? '✓ Засчитано' : '✓ Засчитать (+20 XP)'}</button>
               </div>
               ${drillLab.audioUrl ? `<div style="margin-bottom:10px;"><audio class="sp-audio-player" controls src="${drillLab.audioUrl}"></audio></div>` : ''}
@@ -15867,6 +16729,28 @@
           if (e.target.closest('#btn-dl-seq')) { startPart2Sequence(); return; }
           if (e.target.closest('#btn-dl-mic')) { toggleDrillMic(); return; }
           if (e.target.closest('#btn-dl-reset')) { stopDrillLab(true); drillLab.secLeft = 60; renderDrillLab(); return; }
+          if (e.target.closest('#btn-dl-ai-copy')) {
+            const cue = P2_CUE_ITEMS[drillLab.p2Idx] || P2_CUE_ITEMS[0];
+            const ta = $('dl-p2-transcript');
+            const txt = (ta ? ta.value : (drillLab.transcript || '')).trim();
+            if (!txt || txt.split(/\s+/).filter(Boolean).length < 10) {
+              showToast('Сначала запиши или введи монолог (минимум 10 слов)!');
+              return;
+            }
+            const fillers = (txt.match(SP_FILLER_RE) || []).length;
+            const pr = buildAiSpeakingPrompt({
+              partLabel: 'Part 2: Cue Card (2-minute monologue)',
+              promptText: cue.topic,
+              bullets: cue.bullets || [],
+              transcriptText: txt,
+              durationSec: 0,
+              wpm: 0,
+              fillersCount: fillers,
+              keyExpr: ''
+            });
+            copyAiExaminerPrompt(pr, '🤖 Speaking Part 2 — промпт для AI-экзаменатора');
+            return;
+          }
           if (e.target.closest('#btn-dl-mark-done')) {
             stopDrillLab(false);
             const cue = P2_CUE_ITEMS[drillLab.p2Idx] || P2_CUE_ITEMS[0];
